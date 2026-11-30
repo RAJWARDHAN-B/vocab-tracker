@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WORD_TAGS, type WordInput, type WordTag } from "@/lib/validation";
 
@@ -29,6 +29,9 @@ export function WordForm({ initialWord }: Props) {
   const [example, setExample] = useState(initialWord?.example ?? "");
   const [inASentence, setInASentence] = useState(initialWord?.inASentence ?? "");
   const [imageUrl, setImageUrl] = useState(initialWord?.imageUrl ?? "");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const [imageCaption, setImageCaption] = useState(initialWord?.imageCaption ?? "");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -39,18 +42,38 @@ export function WordForm({ initialWord }: Props) {
     setSubmitting(true);
     setError("");
     setFieldErrors({});
-    const payload: WordInput = {
-      word,
-      tag: tag || null,
-      meaning,
-      synonyms: synonyms.split(",").map((item) => item.trim()).filter(Boolean),
-      antonyms: antonyms.split(",").map((item) => item.trim()).filter(Boolean),
-      example,
-      in_a_sentence: inASentence,
-      image_url: imageUrl.trim() || null,
-      image_caption: imageCaption.trim() || null,
-    };
     try {
+      let savedImageUrl = imageUrl || null;
+      if (imageFile) {
+        if (uploadedImageUrl) {
+          savedImageUrl = uploadedImageUrl;
+        } else {
+          const upload = await fetch("/api/images", {
+            method: "POST",
+            headers: { "Content-Type": imageFile.type },
+            body: imageFile,
+          });
+          const result = (await upload.json()) as { image_url?: string; error?: string };
+          if (!upload.ok || !result.image_url) {
+            setError(result.error ?? "The image could not be uploaded.");
+            return;
+          }
+          savedImageUrl = result.image_url;
+          setImageUrl(result.image_url);
+          setUploadedImageUrl(result.image_url);
+        }
+      }
+      const payload: WordInput = {
+        word,
+        tag: tag || null,
+        meaning,
+        synonyms: synonyms.split(",").map((item) => item.trim()).filter(Boolean),
+        antonyms: antonyms.split(",").map((item) => item.trim()).filter(Boolean),
+        example,
+        in_a_sentence: inASentence,
+        image_url: savedImageUrl,
+        image_caption: imageCaption.trim() || null,
+      };
       const response = await fetch(
         initialWord ? `/api/words/${initialWord.id}` : "/api/words/manual",
         {
@@ -80,14 +103,14 @@ export function WordForm({ initialWord }: Props) {
   }
 
   return (
-    <form className="form-stack" onSubmit={submit}>
+    <form className="form-stack word-form" onSubmit={submit}>
       <label>
         Word
         <input required maxLength={200} value={word} onChange={(event) => setWord(event.target.value)} />
         {fieldErrors.word && <span className="field-error">{fieldErrors.word}</span>}
       </label>
       <label>
-        Tag <span className="label-hint">optional part of speech</span>
+        Type <span className="label-hint">optional</span>
         <select
           value={tag}
           onChange={(event) => setTag(event.target.value as WordTag | "")}
@@ -101,9 +124,41 @@ export function WordForm({ initialWord }: Props) {
         </select>
         {fieldErrors.tag && <span className="field-error">{fieldErrors.tag}</span>}
       </label>
+      <div>
+        <label>
+          Image <span className="label-hint">optional, JPEG, PNG or WebP, up to 4 MiB; publicly viewable</span>
+          <input
+            ref={imageInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={submitting}
+            onChange={(event) => {
+              setImageFile(event.target.files?.[0] ?? null);
+              setUploadedImageUrl(null);
+            }}
+          />
+        </label>
+        {imageUrl && (
+          <span className="image-selection">
+            Image attached.{" "}
+            <button type="button" className="text-button" disabled={submitting} onClick={() => {
+              setImageUrl("");
+              setImageFile(null);
+              setUploadedImageUrl(null);
+              if (imageInput.current) imageInput.current.value = "";
+            }}>Remove image</button>
+          </span>
+        )}
+        {fieldErrors.image_url && <span className="field-error">{fieldErrors.image_url}</span>}
+      </div>
       <label>
+        Image caption <span className="label-hint">optional</span>
+        <input maxLength={500} value={imageCaption} onChange={(event) => setImageCaption(event.target.value)} />
+        {fieldErrors.image_caption && <span className="field-error">{fieldErrors.image_caption}</span>}
+      </label>
+      <label className="word-form-wide">
         Meaning
-        <textarea required maxLength={2000} rows={3} value={meaning} onChange={(event) => setMeaning(event.target.value)} />
+        <textarea required maxLength={2000} rows={2} value={meaning} onChange={(event) => setMeaning(event.target.value)} />
         {fieldErrors.meaning && <span className="field-error">{fieldErrors.meaning}</span>}
       </label>
       <label>
@@ -126,17 +181,8 @@ export function WordForm({ initialWord }: Props) {
         <textarea required maxLength={2000} rows={2} value={inASentence} onChange={(event) => setInASentence(event.target.value)} />
         {fieldErrors.in_a_sentence && <span className="field-error">{fieldErrors.in_a_sentence}</span>}
       </label>
-      <label>
-        Image URL <span className="label-hint">optional, HTTPS only</span>
-        <input type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} />
-        {fieldErrors.image_url && <span className="field-error">{fieldErrors.image_url}</span>}
-      </label>
-      <label>
-        Image caption <span className="label-hint">optional</span>
-        <input maxLength={500} value={imageCaption} onChange={(event) => setImageCaption(event.target.value)} />
-      </label>
-      {error && <p className="error-message" role="alert">{error}</p>}
-      <div className="button-row">
+      {error && <p className="error-message word-form-wide" role="alert">{error}</p>}
+      <div className="button-row word-form-wide">
         <button className="button button-primary" disabled={submitting}>
           {submitting ? "Saving..." : initialWord ? "Save changes" : "Add word"}
         </button>

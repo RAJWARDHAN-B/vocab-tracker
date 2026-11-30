@@ -87,10 +87,10 @@ export function StudyTimer() {
   return (
     <section className="panel timer-panel" aria-labelledby="timer-heading">
       <div>
-        <p className="eyebrow">Daily focus</p>
-        <h2 id="timer-heading">Five minutes, every day</h2>
+        <p className="eyebrow">Study session</p>
+        <h2 id="timer-heading">Daily practice</h2>
         <p className="muted">
-          {done ? "Today\u2019s session is complete." : session ? "Keep going\u2014you\u2019ve got this." : "Start a focused vocabulary session."}
+          {done ? "Today\u2019s session is complete." : session ? "Your study session is in progress." : "Set aside five minutes for vocabulary."}
         </p>
       </div>
       <div className="timer-display" aria-live="polite">

@@ -18,8 +18,8 @@ export default async function ReviewPage() {
       <div className="review-content">
         <div className="review-heading">
           <p className="eyebrow">Daily review</p>
-          <h1>Make it stick.</h1>
-          <p className="muted">Take your time. Every small review helps.</p>
+          <h1>Review your words</h1>
+          <p className="muted">Recall each word, then check your answer.</p>
         </div>
         <ReviewDeck words={dueWords} />
       </div>

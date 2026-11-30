@@ -12,9 +12,9 @@ export default async function LoginPage() {
         <span>Fern</span>
       </div>
       <section className="panel login-panel">
-        <p className="eyebrow">A quiet place to learn</p>
-        <h1>Welcome back.</h1>
-        <p className="muted">Sign in to your private vocabulary garden.</p>
+        <p className="eyebrow">Vocabulary notebook</p>
+        <h1>Welcome back</h1>
+        <p className="muted">Sign in to continue studying.</p>
         <LoginForm />
       </section>
       <p className="login-note">Private by design. Only your configured owner login can enter.</p>

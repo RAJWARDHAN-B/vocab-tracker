@@ -13,6 +13,7 @@ vi.mock("@/lib/auth", () => ({
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { client, db, enableForeignKeys } from "@/db/client";
 import { GET as getAgentSpec } from "@/app/api/agent/route";
+import { POST as postAgentImage } from "@/app/api/agent/images/route";
 import {
   GET as listAgentWords,
   POST as postAgentWords,
@@ -126,6 +127,7 @@ describe("GET /api/agent", () => {
       "/api/agent",
       "/api/agent/words",
       "/api/agent/words",
+      "/api/agent/images",
       "/api/agent/words/{id_or_word}",
     ]);
 
@@ -174,6 +176,36 @@ describe("GET /api/agent", () => {
 });
 
 describe("Agent word upload, list, search, and lookup", () => {
+  it("attaches an uploaded image to an imported word", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-storage-key");
+    vi.stubEnv("SUPABASE_STORAGE_BUCKET", "vocabulary-images");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 200 })));
+    try {
+      const upload = await postAgentImage(new Request("http://localhost:3000/api/agent/images", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "image/png" }),
+        body: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      }));
+      expect(upload.status).toBe(201);
+      const { image_url } = await upload.json();
+      const imported = await postAgentWords(new Request("http://localhost:3000/api/agent/words", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ words: [{ ...sampleWord, image_url, image_caption: "A caption" }] }),
+      }));
+      expect((await imported.json()).results[0].status).toBe("created");
+      const lookup = await getAgentWord(
+        new Request("http://localhost:3000/api/agent/words/ephemeral", { headers: authHeaders() }),
+        { params: Promise.resolve({ id: "ephemeral" }) },
+      );
+      expect((await lookup.json()).word).toMatchObject({ image_url, image_caption: "A caption" });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("uploads a mixed batch via POST /api/agent/words and preserves field independence", async () => {
     const response = await postAgentWords(
       new Request("http://localhost:3000/api/agent/words", {

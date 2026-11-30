@@ -3,9 +3,10 @@ import {
   IMPORT_RATE_LIMIT_MAX,
   RATE_LIMIT_WINDOW_SECONDS,
 } from "@/lib/rate-limit";
+import { MAX_IMAGE_BYTES } from "@/lib/image-upload";
 import { WORD_LIMITS, WORD_TAGS, type WordTag } from "@/lib/validation";
 
-export const AGENT_SPEC_VERSION = "1.1.0";
+export const AGENT_SPEC_VERSION = "1.2.0";
 export const AGENT_LIST_DEFAULT_LIMIT = 50;
 export const AGENT_LIST_MAX_LIMIT = 100;
 
@@ -43,6 +44,7 @@ export type AgentSpec = {
   endpoints: AgentEndpointSpec[];
   limits: {
     max_body_bytes: number;
+    max_image_bytes: number;
     max_batch_size: number;
     word_max_length: number;
     meaning_max_length: number;
@@ -176,7 +178,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         format: "uri",
         maxLength: WORD_LIMITS.imageUrlMaxLength,
         description:
-          "Optional direct absolute HTTPS image URL with no embedded username/password. Use null (never an empty string) if no verified image URL is available.",
+          "Optional URL returned by POST /api/agent/images, or another verified direct absolute HTTPS image URL without embedded credentials. Use null if no image is available.",
       },
       image_caption: {
         type: ["string", "null"],
@@ -317,6 +319,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         "List and search existing vocabulary words (GET /api/agent/words)",
         "Look up a single word by UUID or spelling (GET /api/agent/words/{id_or_word})",
         "Upload vocabulary words in batches of 1 to 50 (POST /api/agent/words or POST /api/words)",
+        "Upload image files (POST /api/agent/images)",
       ],
       not_allowed: [
         "Updating or overwriting existing words (owner edits words in the web app)",
@@ -377,6 +380,19 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         aliases: ["POST /api/words"],
       },
       {
+        method: "POST",
+        path: "/api/agent/images",
+        summary:
+          "Uploads one JPEG, PNG, or WebP image to public Supabase Storage. Send the raw image bytes as the request body with the matching Content-Type.",
+        rate_limit: {
+          bucket: "import",
+          max_requests: IMPORT_RATE_LIMIT_MAX,
+          window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+        },
+        response_summary:
+          "201 Created with { image_url: string }. 400 for invalid image data, 413 above 4 MiB, 415 for an unsupported Content-Type, 429 if rate-limited, 503 if storage is not configured, or 502 if storage fails.",
+      },
+      {
         method: "GET",
         path: "/api/agent/words/{id_or_word}",
         summary:
@@ -396,6 +412,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
     ],
     limits: {
       max_body_bytes: WORD_LIMITS.maxBodyBytes,
+      max_image_bytes: MAX_IMAGE_BYTES,
       max_batch_size: WORD_LIMITS.maxBatchSize,
       word_max_length: WORD_LIMITS.wordMaxLength,
       meaning_max_length: WORD_LIMITS.meaningMaxLength,
@@ -422,9 +439,10 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
       workflow: [
         "1. Read GET /api/agent (JSON or ?format=markdown) when starting a session to confirm current fields, limits, and rules.",
         "2. Before uploading, optionally check whether a word already exists using GET /api/agent/words/{word} or GET /api/agent/words?q={term}.",
-        "3. Prepare a JSON object { \"words\": [...] } with 1 to 50 entries following the WordInput schema and editorial guidelines below.",
-        "4. POST the batch to /api/agent/words (or /api/words) with Content-Type: application/json and Authorization: Bearer <ASSISTANT_API_KEY>.",
-        "5. Inspect every item in response.results: 'created' entries are saved and immediately due for review; 'duplicate' entries already exist and need no retry; fix field errors on any 'invalid' entries and re-submit only those.",
+        "3. If an image file is available, POST its raw bytes to /api/agent/images with its image Content-Type and bearer token; use the returned image_url for that word.",
+        "4. Prepare a JSON object { \"words\": [...] } with 1 to 50 entries following the WordInput schema and editorial guidelines below.",
+        "5. POST the batch to /api/agent/words (or /api/words) with Content-Type: application/json and Authorization: Bearer <ASSISTANT_API_KEY>.",
+        "6. Inspect every item in response.results: 'created' entries are saved and immediately due for review; 'duplicate' entries already exist and need no retry; fix field errors on any 'invalid' entries and re-submit only those.",
       ],
       field_guidelines: {
         word:
@@ -441,7 +459,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         in_a_sentence:
           "DISTINCT FROM example. Write one complete, natural, self-contained sentence using the word in vivid context so the reader can infer its meaning from context clues. Never duplicate the text of example or leave either field empty.",
         image_url:
-          "Optional direct absolute HTTPS URL to a real, hotlink-safe image (no HTTP, no embedded credentials, no guessed or placeholder URLs). Always pass null unless you have a verified image URL.",
+          "Optional URL returned by POST /api/agent/images, or an existing direct absolute HTTPS image URL. Pass null when no image is available.",
         image_caption:
           "Optional short caption or attribution (e.g., 'Morning mist over a valley — photo via Unsplash'). Pass null when image_url is null or no caption is needed; do not invent attributions.",
       },
@@ -450,6 +468,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         "Schemas are strict (additionalProperties: false): do not include unknown or extra keys on the top-level payload or on any word object.",
         "Do not send empty strings for optional image fields — pass null or omit the key.",
         "Split large imports into batches of at most 50 words and keep each HTTP body under 256 KiB.",
+        "Image uploads are public and limited to 4 MiB each. Upload only images you have permission to publish. An uploaded file remains in storage even if its word is not saved.",
         "Respect HTTP 429 responses and wait for the number of seconds in the Retry-After header before retrying.",
       ],
     },
@@ -612,6 +631,7 @@ export function renderAgentSpecMarkdown(spec: AgentSpec): string {
     "## Limits & Duplicate Detection",
     "",
     `- **Max request body:** ${spec.limits.max_body_bytes} bytes (256 KiB)`,
+    `- **Max image upload:** ${spec.limits.max_image_bytes} bytes (4 MiB); JPEG, PNG, or WebP`,
     `- **Max words per batch:** ${spec.limits.max_batch_size}`,
     `- **Field max lengths:** \`word\` ${spec.limits.word_max_length}, \`meaning\` ${spec.limits.meaning_max_length}, \`example\` ${spec.limits.example_max_length}, \`in_a_sentence\` ${spec.limits.in_a_sentence_max_length}, \`image_url\` ${spec.limits.image_url_max_length}, \`image_caption\` ${spec.limits.image_caption_max_length}`,
     `- **List limits:** up to ${spec.limits.list_max_items} items per \`synonyms\`/\`antonyms\` array, max ${spec.limits.list_item_max_length} chars each`,

@@ -17,7 +17,8 @@ generate either field.
 - **Application:** Next.js with TypeScript.
 - **Database:** Turso, using its SQLite-compatible database.
 - **Hosting:** Vercel.
-- **Images:** external links stored in the database, not image uploads.
+- **Images:** uploads stored in a public Supabase Storage bucket; image URLs
+  stored in the database. Existing external image URLs remain supported.
 - **Content generation:** the owner's existing AI assistant; the app does not
   need a paid AI API.
 
@@ -34,7 +35,7 @@ deployment and periodically afterward. Export backups separately.
 5. Daily review with `again` and `got_it` outcomes.
 6. Daily progress and a streak derived from recorded reviews.
 
-Multiple users, image uploads, automatic AI generation, public sharing, and
+Multiple users, automatic AI generation, public sharing of word data, and
 advanced gamification are outside the initial scope.
 
 ## Architecture
@@ -42,7 +43,8 @@ advanced gamification are outside the initial scope.
 ```text
 Owner's browser -- sign-in/session --> Next.js app -- database client --> Turso
 AI assistant ---- API bearer key ----> Next.js API -- database client --> Turso
-Browser --------- HTTPS image URL ------------------------------------> image host
+Owner / assistant -- authenticated upload --> Next.js API --> Supabase Storage
+Browser --------- HTTPS image URL ------------------------------------> Supabase or image host
 ```
 
 Use the same server-side validation and word-creation logic for the form and
@@ -454,6 +456,14 @@ or use an unrestricted server-side image proxy. External hosts can remove
 images or restrict embedding, and loading an image contacts that host. Keep
 attribution when required and use images under suitable licenses.
 
+The add/edit form accepts JPEG, PNG, and WebP files up to 4 MiB. The server
+uploads them using the server-only Supabase service role key; configure
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET`
+with a public bucket. Anyone with the URL can view an uploaded image. The
+database still stores its URL; existing external URLs continue to work.
+Uploaded files are not automatically removed when an entry is not saved or
+an image is replaced or removed. Clean up unwanted objects in Supabase.
+
 ## Assistant agent API
 
 ### Endpoints and authentication
@@ -463,6 +473,10 @@ attribution when required and use images under suitable licenses.
 - List/search saved words: `GET /api/agent/words` (`?q=`, `?tag=`, `?limit=`, `?offset=`).
 - Fetch a single word by UUID or normalized spelling:
   `GET /api/agent/words/:id_or_word`.
+- Upload an image: `POST /api/agent/images`, with raw JPEG, PNG, or WebP
+  bytes and the corresponding `Content-Type`. The 4 MiB maximum applies
+  independently of the JSON batch limit. Use the returned `image_url` in the
+  word import. Image uploads share the import rate limit.
 - Batch upload words: `POST /api/agent/words` (with `POST /api/words` retained
   as a compatible alias).
 - All assistant endpoints require `Authorization: Bearer <API_KEY>` over HTTPS.

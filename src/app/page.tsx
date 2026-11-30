@@ -31,8 +31,8 @@ export default async function HomePage({ searchParams }: Props) {
       <section className="welcome-row">
         <div>
           <p className="eyebrow">{today}</p>
-          <h1>Your vocabulary, growing daily.</h1>
-          <p className="muted">A little practice, a little progress. Keep your words close.</p>
+          <h1>Your vocabulary notebook</h1>
+          <p className="muted">Study your words and keep track of your progress.</p>
         </div>
         <Link className="button button-primary" href="/words/new">＋ Add a word</Link>
       </section>
@@ -44,8 +44,7 @@ export default async function HomePage({ searchParams }: Props) {
           <div className="stat-number">{progress.reviewedToday}</div>
           <p className="stat-label">words reviewed today</p>
           <div className="streak-row">
-            <span className="streak-icon">✦</span>
-            <span><strong>{progress.streak} day{progress.streak === 1 ? "" : "s"}</strong> current review streak</span>
+            <span><strong>{progress.streak} day{progress.streak === 1 ? "" : "s"}</strong> review streak</span>
           </div>
           <p className="label-hint">Time zone: {REVIEW_TIME_ZONE}</p>
         </section>
@@ -59,8 +58,8 @@ export default async function HomePage({ searchParams }: Props) {
           </div>
           <form action="/" className="search-form">
             <input aria-label="Search words" name="q" placeholder="Search words..." defaultValue={q} />
-            <select aria-label="Filter by tag" name="tag" defaultValue={activeTag ?? ""}>
-              <option value="">All tags</option>
+            <select aria-label="Filter by type" name="tag" defaultValue={activeTag ?? ""}>
+              <option value="">All types</option>
               {WORD_TAGS.map((option) => (
                 <option key={option} value={option}>
                   {option.charAt(0).toUpperCase() + option.slice(1)}
@@ -88,9 +87,8 @@ export default async function HomePage({ searchParams }: Props) {
           </div>
         ) : (
           <div className="panel empty-state">
-            <span className="empty-icon">✦</span>
-            <h2>{q || activeTag ? "No words match that filter." : "Your collection starts here."}</h2>
-            <p className="muted">{q || activeTag ? "Try a different search or tag." : "Add a word you want to remember."}</p>
+            <h2>{q || activeTag ? "No words match that filter." : "No words yet."}</h2>
+            <p className="muted">{q || activeTag ? "Try a different search or type." : "Add your first word to start your notebook."}</p>
             {!q && !activeTag && <Link className="button button-primary" href="/words/new">Add your first word</Link>}
           </div>
         )}

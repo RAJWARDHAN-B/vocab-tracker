@@ -14,9 +14,9 @@ export default async function NewWordPage() {
       <div className="narrow-content">
         <Link className="back-link" href="/">← Back to words</Link>
         <div className="page-heading">
-          <p className="eyebrow">Grow your collection</p>
+          <p className="eyebrow">Vocabulary notebook</p>
           <h1>Add a word</h1>
-          <p className="muted">Keep your example and sentence distinct—both are saved as entered.</p>
+          <p className="muted">Add the details you&apos;ll use to study this word.</p>
         </div>
         <section className="panel form-panel"><WordForm /></section>
       </div>
