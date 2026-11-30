@@ -7,7 +7,7 @@ import { MAX_IMAGE_BYTES } from "@/lib/image-upload";
 import { WORD_LIMITS, WORD_TAGS, type WordTag } from "@/lib/validation";
 import { greQuestionJsonSchema, type GreQuestionInput } from "@/lib/gre-validation";
 
-export const AGENT_SPEC_VERSION = "1.3.0";
+export const AGENT_SPEC_VERSION = "1.4.0";
 export const AGENT_LIST_DEFAULT_LIMIT = 50;
 export const AGENT_LIST_MAX_LIMIT = 100;
 
@@ -27,11 +27,24 @@ export type AgentEndpointSpec = {
   aliases?: string[];
 };
 
+export type AgentRecipe = {
+  task: string;
+  when: string;
+  steps: string[];
+};
+
 export type AgentSpec = {
   name: string;
   version: string;
   description: string;
   base_url: string;
+  start_here: string[];
+  app_overview: {
+    summary: string;
+    sections: { name: string; owner_path: string; what_agent_uploads_feed_into: string }[];
+  };
+  recipes: AgentRecipe[];
+  error_handling: Record<string, string>;
   authentication: {
     type: "bearer";
     header: string;
@@ -91,7 +104,11 @@ export type AgentSpec = {
     GreQuestionInput: Record<string, unknown>;
     GreBatchUploadRequest: Record<string, unknown>;
   };
-  gre_practice: { rules: string[]; example: { questions: GreQuestionInput[] } };
+  gre_practice: {
+    rules: string[];
+    example: { questions: GreQuestionInput[] };
+    example_response: Record<string, unknown>;
+  };
   examples: {
     batch_upload_request: Record<string, unknown>;
     batch_upload_response: Record<string, unknown>;
@@ -307,6 +324,100 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
     description:
       "Authenticated API for an AI assistant to inspect schema/instructions, read or search vocabulary, and upload words and GRE SE/TC practice questions into Fern.",
     base_url: baseUrl,
+    start_here: [
+      `You are connected to Fern, a private vocabulary-learning app owned by one person. This document (GET ${baseUrl}/api/agent) is the only thing you need: it explains the app, every endpoint, the exact upload formats, validation rules, limits, and how to handle every response.`,
+      "Authenticate every request (including this one) with the header 'Authorization: Bearer <ASSISTANT_API_KEY>'. The owner gives you the key separately; never print, log, or store it in uploaded content.",
+      "Send JSON bodies with 'Content-Type: application/json'. Image uploads send raw bytes with the image's own Content-Type.",
+      "Pick the recipe matching the owner's request (see 'recipes'): add vocabulary words, attach images to words, or add GRE Sentence Equivalence (SE) / Text Completion (TC) questions. Follow its steps exactly.",
+      "After every upload, read each item in response.results. 'created' = saved, 'duplicate' = already exists (do not retry), 'invalid' = not saved; fix the listed errors and resend only those items.",
+      "Report back to the owner how many items were created, duplicate, and invalid, and where to find them in the app (see app_overview.sections).",
+    ],
+    app_overview: {
+      summary:
+        "Fern is a single-owner web app for building and studying an English vocabulary. The owner signs in with a password; you (the AI agent) never use the web UI and only call the /api/agent/* endpoints below. You can add and read content, but you cannot edit, delete, review, or answer questions on the owner's behalf.",
+      sections: [
+        {
+          name: "Words (collection)",
+          owner_path: "/",
+          what_agent_uploads_feed_into:
+            "Every word you upload with POST /api/agent/words appears as a colored tile in the owner's collection, filterable by its tag.",
+        },
+        {
+          name: "Review (spaced repetition)",
+          owner_path: "/review",
+          what_agent_uploads_feed_into:
+            "New words are due for review immediately. The owner flips each card (word, meaning, example, in_a_sentence, synonyms, antonyms, image) and rates recall; the app schedules the next review.",
+        },
+        {
+          name: "Practice (word games)",
+          owner_path: "/practice",
+          what_agent_uploads_feed_into:
+            "Rounds of up to 10 auto-generated questions from saved words: meaning, word match, synonym, antonym, sentence completion (uses in_a_sentence, which must contain the word exactly), spelling, and picture choice (needs at least four words with HTTPS image_url AND image_caption). Richer, accurate word fields produce better games.",
+        },
+        {
+          name: "GRE Practice (SE and TC)",
+          owner_path: "/gre",
+          what_agent_uploads_feed_into:
+            "Questions you upload with POST /api/agent/gre/questions form the owner's SE and TC question bank. The owner answers each question once; only then does the app reveal correct_answers and your explanation.",
+        },
+      ],
+    },
+    recipes: [
+      {
+        task: "Add vocabulary words",
+        when: "The owner asks you to save, add, or import one or more words.",
+        steps: [
+          "1. (Optional) Check for existing entries: GET /api/agent/words/{word} (404 means not saved yet) or GET /api/agent/words?q={term}.",
+          "2. For each word, write every required field per instructions.field_guidelines: word, meaning, example, in_a_sentence (example and in_a_sentence must be different texts). Add tag, synonyms, and antonyms when they apply.",
+          "3. Make sure in_a_sentence contains the word itself exactly as spelled in 'word' so it can be used for sentence-completion games.",
+          "4. POST { \"words\": [ ...1 to 50 WordInput objects... ] } to /api/agent/words. Split larger lists into several requests.",
+          "5. Read response.results (one per input index) and handle created/duplicate/invalid as described in start_here.",
+        ],
+      },
+      {
+        task: "Add a word with an image",
+        when: "The owner provides an image file or asks for a word with a picture.",
+        steps: [
+          "1. POST the raw image bytes (JPEG, PNG, or WebP, max 4 MiB) to /api/agent/images with Content-Type image/jpeg, image/png, or image/webp. Do not wrap it in JSON or multipart form data.",
+          "2. Take image_url from the 201 response { \"image_url\": \"https://...\" }.",
+          "3. Include that image_url and a short descriptive image_caption in the word's WordInput, then follow 'Add vocabulary words'. Captions are required for the image to be used in picture-choice games.",
+          "4. Only upload images you are allowed to publish; uploaded images are publicly viewable by URL.",
+        ],
+      },
+      {
+        task: "Add GRE practice questions (SE and/or TC)",
+        when: "The owner asks for GRE questions, Sentence Equivalence, Text Completion, or verbal practice.",
+        steps: [
+          "1. Write ORIGINAL questions (never copy official ETS or commercial prep questions). Read every rule in gre_practice.rules first.",
+          "2. Write the passage with numbered blank tokens {{1}}, {{2}}, {{3}} in order, each used once. SE always has exactly one blank: {{1}}.",
+          "3. Build options as an array with one inner array per blank. SE: 6 options with IDs A-F. TC with 1 blank: 5 options A-E. TC with 2 or 3 blanks: 3 options per blank, IDs A-C for blank 1, D-F for blank 2, G-I for blank 3.",
+          "4. Set correct_answers with one inner array per blank, in blank order. SE: exactly two IDs, e.g. [[\"A\",\"D\"]]. TC: exactly one ID per blank, e.g. [[\"B\"],[\"F\"]].",
+          "5. Write an explanation (plain text) naming the context clues, why the correct choice(s) fit, and why the tempting distractors fail. The owner sees it only after answering.",
+          "6. Double-check: SE answers must produce sentences with equivalent meaning, and no other pair should also work; each TC blank must have exactly one defensible answer.",
+          "7. POST { \"questions\": [ ...1 to 50 questions, SE and TC may be mixed... ] } to /api/agent/gre/questions. See gre_practice.example for a complete valid body.",
+          "8. Read response.results and handle created/duplicate/invalid exactly as for words. Use GET /api/agent/gre/questions?type=se|tc to review what is already in the bank and avoid near-duplicates.",
+        ],
+      },
+      {
+        task: "Look up what is already saved",
+        when: "The owner asks what words or questions exist, or you need to avoid duplicates.",
+        steps: [
+          "1. Words: GET /api/agent/words?q=&tag=&limit=&offset= (paginate with offset until offset >= total), or GET /api/agent/words/{id_or_word} for one word.",
+          "2. GRE: GET /api/agent/gre/questions?type=se|tc&limit=&offset=. Results include solved/correct status and the answer keys.",
+        ],
+      },
+    ],
+    error_handling: {
+      "200": "Request processed. For uploads, still inspect every item in results; individual items may be 'invalid'.",
+      "201": "Image stored; use the returned image_url.",
+      "400": "Malformed JSON, wrong top-level shape (e.g. missing 'words' or 'questions' array, more than 50 items), or invalid query parameters. Read 'error'/'details', fix, and resend.",
+      "401": "Missing or wrong bearer key. Ask the owner for the correct ASSISTANT_API_KEY; do not guess.",
+      "404": "The requested word or resource does not exist (normal when checking whether a word is new).",
+      "413": "Body too large (256 KiB for JSON, 4 MiB for images). Split the batch or shrink the image.",
+      "415": "Unsupported image Content-Type. Use image/jpeg, image/png, or image/webp.",
+      "429": "Rate limited. Wait the number of seconds in the Retry-After header, then retry once.",
+      "500/502/503": "Server or storage problem, or the API is not configured. Retry later and tell the owner if it persists; retries are safe because duplicates are never re-created.",
+    },
     authentication: {
       type: "bearer",
       header: "Authorization: Bearer <ASSISTANT_API_KEY>",
@@ -370,6 +481,23 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
           "200 OK with { words: WordRecord[], total: number, limit: number, offset: number }. 400 on invalid tag or pagination parameters.",
       },
       {
+        method: "GET",
+        path: "/api/agent/words/{id_or_word}",
+        summary:
+          "Fetches a single saved word by its UUID or by its spelling (URL-encoded if needed).",
+        rate_limit: {
+          bucket: "agent-read",
+          max_requests: AGENT_READ_RATE_LIMIT_MAX,
+          window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+        },
+        path_parameters: {
+          id_or_word:
+            "A word UUID or spelling. Exact UUID match is checked first; otherwise the value is normalized (trim, Unicode NFKC, lowercase) and matched against normalized_word.",
+        },
+        response_summary:
+          "200 OK with { word: WordRecord }, or 404 Not Found if no matching word exists.",
+      },
+      {
         method: "POST",
         path: "/api/agent/words",
         summary:
@@ -425,23 +553,6 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         },
         response_summary: "200 { questions, total, limit, offset }; unanswered first, then newest first. 400 invalid filters/pagination. Owner-facing /api/gre routes hide solutions until solved.",
       },
-      {
-        method: "GET",
-        path: "/api/agent/words/{id_or_word}",
-        summary:
-          "Fetches a single saved word by its UUID or by its spelling (URL-encoded if needed).",
-        rate_limit: {
-          bucket: "agent-read",
-          max_requests: AGENT_READ_RATE_LIMIT_MAX,
-          window_seconds: RATE_LIMIT_WINDOW_SECONDS,
-        },
-        path_parameters: {
-          id_or_word:
-            "A word UUID or spelling. Exact UUID match is checked first; otherwise the value is normalized (trim, Unicode NFKC, lowercase) and matched against normalized_word.",
-        },
-        response_summary:
-          "200 OK with { word: WordRecord }, or 404 Not Found if no matching word exists.",
-      },
     ],
     limits: {
       max_body_bytes: WORD_LIMITS.maxBodyBytes,
@@ -470,12 +581,11 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
     },
     instructions: {
       workflow: [
-        "1. Read GET /api/agent (JSON or ?format=markdown) when starting a session to confirm current fields, limits, and rules.",
-        "2. Before uploading, optionally check whether a word already exists using GET /api/agent/words/{word} or GET /api/agent/words?q={term}.",
-        "3. If an image file is available, POST its raw bytes to /api/agent/images with its image Content-Type and bearer token; use the returned image_url for that word.",
-        "4. Prepare a JSON object { \"words\": [...] } with 1 to 50 entries following the WordInput schema and editorial guidelines below.",
-        "5. POST the batch to /api/agent/words (or /api/words) with Content-Type: application/json and Authorization: Bearer <ASSISTANT_API_KEY>.",
-        "6. Inspect every item in response.results: 'created' entries are saved and immediately due for review; 'duplicate' entries already exist and need no retry; fix field errors on any 'invalid' entries and re-submit only those.",
+        "1. Read GET /api/agent (JSON or ?format=markdown) when starting a session; it is the single source of truth for fields, limits, and rules. Then follow the matching entry in 'recipes'.",
+        "2. Words: optionally check existence with GET /api/agent/words/{word} or GET /api/agent/words?q={term}; upload an image first via POST /api/agent/images if you have one; then POST { \"words\": [...] } (1-50 WordInput entries) to /api/agent/words.",
+        "3. GRE: write original SE/TC questions following gre_practice.rules, then POST { \"questions\": [...] } (1-50 entries) to /api/agent/gre/questions.",
+        "4. Always send Content-Type: application/json and Authorization: Bearer <ASSISTANT_API_KEY>.",
+        "5. Inspect every item in response.results: 'created' entries are saved (words become due for review; GRE questions appear at /gre); 'duplicate' entries already exist and need no retry; fix the errors on 'invalid' entries and re-submit only those.",
       ],
       field_guidelines: {
         word:
@@ -555,6 +665,23 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
             ],
             correct_answers: [["A"], ["E"]],
             explanation: "The confident tone initially encourages trust. 'But' signals a reversal: conclusions without support prompt skepticism, not admiration or certainty. Apathy and alarm do not supply the positive starting point needed by the contrast.",
+          },
+        ],
+      },
+      example_response: {
+        results: [
+          { index: 0, status: "created", id: "3f6c1d2e-8a4b-4c5d-9e7f-1a2b3c4d5e6f" },
+          { index: 1, status: "duplicate", id: "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d" },
+          {
+            index: 2,
+            status: "invalid",
+            errors: [
+              {
+                code: "custom",
+                path: [],
+                message: "Blank 1 needs two distinct correct choices from its options.",
+              },
+            ],
           },
         ],
       },
@@ -647,6 +774,52 @@ export function renderAgentSpecMarkdown(spec: AgentSpec): string {
   }
 
   lines.push(
+    "## Start Here",
+    "",
+    ...spec.start_here.map((item, index) => `${index + 1}. ${item}`),
+    "",
+    "## About the App",
+    "",
+    spec.app_overview.summary,
+    "",
+    "| Section | Owner page | How your uploads are used |",
+    "| --- | --- | --- |",
+    ...spec.app_overview.sections.map(
+      (section) =>
+        `| ${section.name} | \`${section.owner_path}\` | ${section.what_agent_uploads_feed_into} |`,
+    ),
+    "",
+    "## Recipes",
+    "",
+  );
+
+  for (const recipe of spec.recipes) {
+    lines.push(`### ${recipe.task}`, "", `*When:* ${recipe.when}`, "", ...recipe.steps, "");
+  }
+
+  if (spec.base_url) {
+    lines.push(
+      "### Example requests (curl)",
+      "",
+      "```bash",
+      `curl -H "Authorization: Bearer $FERN_KEY" "${spec.base_url}/api/agent?format=markdown"`,
+      `curl -X POST "${spec.base_url}/api/agent/words" -H "Authorization: Bearer $FERN_KEY" -H "Content-Type: application/json" --data @words.json`,
+      `curl -X POST "${spec.base_url}/api/agent/images" -H "Authorization: Bearer $FERN_KEY" -H "Content-Type: image/jpeg" --data-binary @photo.jpg`,
+      `curl -X POST "${spec.base_url}/api/agent/gre/questions" -H "Authorization: Bearer $FERN_KEY" -H "Content-Type: application/json" --data @questions.json`,
+      "```",
+      "",
+    );
+  }
+
+  lines.push(
+    "## Error Handling",
+    "",
+    "| Status | Meaning and what to do |",
+    "| --- | --- |",
+    ...Object.entries(spec.error_handling).map(
+      ([status, guidance]) => `| ${status} | ${guidance} |`,
+    ),
+    "",
     "## Authentication",
     "",
     `- **Scheme:** Bearer token (\`${spec.authentication.header}\`)`,
@@ -702,6 +875,12 @@ export function renderAgentSpecMarkdown(spec: AgentSpec): string {
     "",
     "```json",
     JSON.stringify(spec.gre_practice.example, null, 2),
+    "```",
+    "",
+    "### Example: GRE Upload Response",
+    "",
+    "```json",
+    JSON.stringify(spec.gre_practice.example_response, null, 2),
     "```",
     "",
     "## Workflow",

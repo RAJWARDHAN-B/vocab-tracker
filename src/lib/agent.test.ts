@@ -126,11 +126,11 @@ describe("GET /api/agent", () => {
     expect(spec.endpoints.map((e: { path: string }) => e.path)).toEqual([
       "/api/agent",
       "/api/agent/words",
+      "/api/agent/words/{id_or_word}",
       "/api/agent/words",
       "/api/agent/images",
       "/api/agent/gre/questions",
       "/api/agent/gre/questions",
-      "/api/agent/words/{id_or_word}",
     ]);
 
     // Ensure the documented example batch actually passes real server validation.
@@ -157,6 +157,10 @@ describe("GET /api/agent", () => {
     expect(markdown).toContain("# Fern Vocabulary Agent API");
     expect(markdown).toContain("`POST /api/agent/words`");
     expect(markdown).toContain("`in_a_sentence`");
+    expect(markdown).toContain("## Start Here");
+    expect(markdown).toContain("### Add GRE practice questions (SE and/or TC)");
+    expect(markdown).toContain("http://localhost:3000/api/agent/gre/questions");
+    expect(markdown).toContain("## Error Handling");
 
     const byAccept = await getAgentSpec(
       new Request("http://localhost:3000/api/agent", {

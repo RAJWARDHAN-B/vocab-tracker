@@ -136,6 +136,21 @@ first; no remote database migration is performed automatically.
 
 ## Assistant agent API
 
+### Onboarding an AI agent (one endpoint)
+
+Give your AI agent just these two things:
+
+1. **URL:** `https://<your-domain>/api/agent?format=markdown`
+2. **Header:** `Authorization: Bearer <ASSISTANT_API_KEY>`
+
+For example, tell it: *"Read `https://<your-domain>/api/agent?format=markdown` with
+header `Authorization: Bearer <key>` and follow it to add words and GRE questions to
+my Fern app."* That document is self-contained. It covers what the app does, a
+step-by-step recipe for each task (words, images, GRE SE/TC), every endpoint, the
+JSON Schemas, validation rules, limits, examples, ready-to-run curl commands
+for your domain, and how to handle each HTTP status. Leave off `?format=markdown`
+to get the same content as JSON.
+
 All assistant endpoints require `Authorization: Bearer <ASSISTANT_API_KEY>`:
 
 - `GET /api/agent` — Returns the API specification, JSON Schemas (Draft 2020-12),
