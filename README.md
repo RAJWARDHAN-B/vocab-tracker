@@ -21,6 +21,18 @@ The default database is a local SQLite-compatible libSQL file at
 to server-side credentials before running the migration. Do not commit
 `.env.local`.
 
+## Practice
+
+`/practice` runs short rounds of up to 10 questions built from your saved words:
+meaning, word match, synonym, antonym, sentence completion, spelling with letter
+tiles, and picture choice (when at least four words have HTTPS images with
+captions). Practice is owner-only and separate from reviews: it does not change
+review schedules, streaks or the daily timer. Its tables come from migration
+`drizzle/0002_practice_sessions.sql`, so run `npm run db:migrate` against each
+database (including Turso) before deploying. The owner-session routes live
+under `/api/practice/` (see IMPLEMENTATION.md); the assistant API key cannot
+access them.
+
 ## Assistant agent API
 
 All assistant endpoints require `Authorization: Bearer <ASSISTANT_API_KEY>`:

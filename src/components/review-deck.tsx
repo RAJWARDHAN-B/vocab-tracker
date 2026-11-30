@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CheckIcon, CloseIcon } from "@/components/icons";
+import { tileColor } from "@/lib/colors";
 
 type ReviewWord = {
   id: string;
@@ -46,31 +48,43 @@ export function ReviewDeck({ words }: { words: ReviewWord[] }) {
 
   if (!current) {
     return (
-      <div className="panel empty-state">
-        <span className="empty-icon">✓</span>
+      <div className="card empty-state celebrate">
+        <span className="empty-icon">{words.length ? "🎉" : "🌿"}</span>
         <h2>{words.length ? "All done for now!" : "You're all caught up."}</h2>
         <p className="muted">
           {words.length ? "Your reviews were saved." : "There are no words due for review. Check back later."}
         </p>
-        <Link className="button button-primary" href="/">Back to words</Link>
+        <div className="button-row center">
+          <Link className="button button-primary" href="/practice">Play a practice round</Link>
+          <Link className="button button-secondary" href="/">Back to words</Link>
+        </div>
       </div>
     );
   }
 
+  const done = words.length - remainingWords.length;
+  const color = tileColor(current.tag, current.word);
+
   return (
     <div className="review-column">
-      <p className="muted review-counter">
-        Card {words.length - remainingWords.length + 1} of {words.length}
-      </p>
-      <article className="panel review-card">
-        <div className="review-card-meta">
-          <p className="eyebrow">Vocabulary</p>
+      <div className="segment-bar" aria-label={`Card ${done + 1} of ${words.length}`} role="progressbar" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={done}>
+        {words.map((word, index) => (
+          <span className={index < done ? "is-done" : index === done ? "is-current" : ""} key={word.id} />
+        ))}
+      </div>
+      <article className={`flash-card tile-${color}${revealed ? " is-revealed" : ""}`}>
+        <div className="flash-front">
           {current.tag && <span className="word-tag">{current.tag}</span>}
+          <h2 className="review-word">{current.word}</h2>
+          {!revealed && (
+            <button className="button button-light reveal-button" onClick={() => setRevealed(true)}>
+              Tap to reveal
+            </button>
+          )}
         </div>
-        <h2 className="review-word">{current.word}</h2>
-        {revealed ? (
-          <div className="answer-content">
-            <section><h3>Meaning</h3><p>{current.meaning}</p></section>
+        {revealed && (
+          <div className="answer-sheet">
+            <section><h3>Meaning</h3><p className="answer-meaning">{current.meaning}</p></section>
             <div className="two-columns">
               <section><h3>Example</h3><p>{current.example}</p></section>
               <section><h3>In a sentence</h3><p>{current.inASentence}</p></section>
@@ -81,23 +95,19 @@ export function ReviewDeck({ words }: { words: ReviewWord[] }) {
             </div>
             {current.imageUrl && <ReviewImage src={current.imageUrl} caption={current.imageCaption} />}
           </div>
-        ) : (
-          <button className="button button-secondary reveal-button" onClick={() => setRevealed(true)}>
-            Reveal answer
-          </button>
-        )}
-        {error && <p className="error-message" role="alert">{error}</p>}
-        {revealed && (
-          <div className="review-actions">
-            <button className="button button-again" disabled={saving} onClick={() => review("again")}>
-              Again <span>Review in 1 day</span>
-            </button>
-            <button className="button button-primary" disabled={saving} onClick={() => review("got_it")}>
-              Got it <span>Schedule next review</span>
-            </button>
-          </div>
         )}
       </article>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      {revealed && (
+        <div className="review-actions">
+          <button className="button button-again" disabled={saving} onClick={() => review("again")}>
+            <CloseIcon size={20} /> Again <span>Review in 1 day</span>
+          </button>
+          <button className="button button-success" disabled={saving} onClick={() => review("got_it")}>
+            <CheckIcon size={20} /> Got it <span>Schedule next review</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

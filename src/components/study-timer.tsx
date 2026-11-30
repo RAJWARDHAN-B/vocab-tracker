@@ -84,35 +84,48 @@ export function StudyTimer() {
   const seconds = Math.floor((remaining % 60_000) / 1000).toString().padStart(2, "0");
   const progress = done ? 100 : Math.min(100, (elapsed / (state?.goalMs ?? 300_000)) * 100);
 
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+
   return (
-    <section className="panel timer-panel" aria-labelledby="timer-heading">
-      <div>
-        <p className="eyebrow">Study session</p>
-        <h2 id="timer-heading">Daily practice</h2>
+    <section className="card timer-card" aria-labelledby="timer-heading">
+      <div className="timer-ring" aria-label={`${Math.round(progress)}% complete`} role="img">
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <circle className="ring-track" cx="60" cy="60" r={radius} />
+          <circle
+            className="ring-fill"
+            cx="60"
+            cy="60"
+            r={radius}
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - progress / 100)}
+          />
+        </svg>
+        <div className="timer-display" aria-live="polite">
+          {done ? <span className="timer-done">✓</span> : `${minutes}:${seconds}`}
+        </div>
+      </div>
+      <div className="timer-copy">
+        <p className="eyebrow">Daily goal</p>
+        <h2 id="timer-heading">5 minutes a day</h2>
         <p className="muted">
-          {done ? "Today\u2019s session is complete." : session ? "Your study session is in progress." : "Set aside five minutes for vocabulary."}
+          {done ? "Today\u2019s session is complete. See you tomorrow!" : session ? "Your study session is in progress." : "Small daily sessions grow big vocabularies."}
         </p>
+        {error && <p className="error-message" role="alert">{error}</p>}
+        {!session && (
+          <button className="button button-primary" disabled={loading} onClick={start}>
+            Start today&apos;s timer
+          </button>
+        )}
+        {session && !done && remaining === 0 && (
+          <button className="button button-primary" onClick={complete}>
+            Complete session
+          </button>
+        )}
+        {session && !done && remaining > 0 && (
+          <p className="label-hint">Timer continues if you refresh this page.</p>
+        )}
       </div>
-      <div className="timer-display" aria-live="polite">
-        {done ? "05:00" : `${minutes}:${seconds}`}
-      </div>
-      <div className="progress-track" aria-label={`${Math.round(progress)}% complete`}>
-        <span style={{ width: `${progress}%` }} />
-      </div>
-      {error && <p className="error-message" role="alert">{error}</p>}
-      {!session && (
-        <button className="button button-primary" disabled={loading} onClick={start}>
-          Start today&apos;s timer
-        </button>
-      )}
-      {session && !done && remaining === 0 && (
-        <button className="button button-primary" onClick={complete}>
-          Complete session
-        </button>
-      )}
-      {session && !done && remaining > 0 && (
-        <p className="label-hint">Timer continues if you refresh this page.</p>
-      )}
     </section>
   );
 }

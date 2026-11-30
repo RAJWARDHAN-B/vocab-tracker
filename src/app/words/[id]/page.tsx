@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeftIcon } from "@/components/icons";
 import { Topbar } from "@/components/topbar";
 import { WordForm } from "@/components/word-form";
 import { isOwnerSignedIn } from "@/lib/auth";
@@ -17,13 +18,13 @@ export default async function EditWordPage({ params }: Props) {
     <main className="app-shell">
       <Topbar active="words" dueCount={dueWords.length} />
       <div className="narrow-content">
-        <Link className="back-link" href="/">← Back to words</Link>
+        <Link className="back-link" href="/"><ArrowLeftIcon size={18} /> Back to words</Link>
         <div className="page-heading">
           <p className="eyebrow">Your collection</p>
           <h1>Edit {word.word}</h1>
           <p className="muted">Editing a word will not reset its review schedule.</p>
         </div>
-        <section className="panel form-panel">
+        <section className="card form-panel">
           <WordForm initialWord={{
             id: word.id,
             word: word.word,

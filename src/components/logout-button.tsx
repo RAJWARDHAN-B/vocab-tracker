@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { LogoutIcon } from "@/components/icons";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -13,8 +14,8 @@ export function LogoutButton() {
   }
 
   return (
-    <button className="button button-quiet" onClick={logout} type="button">
-      Sign out
+    <button aria-label="Sign out" className="icon-button" onClick={logout} title="Sign out" type="button">
+      <LogoutIcon size={20} />
     </button>
   );
 }

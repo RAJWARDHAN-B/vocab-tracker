@@ -155,8 +155,10 @@ server-side and is separate from the review-event count and streak.
 
 ### Status and objective
 
-**Planning only:** the following phases are proposed, not implemented. They
-extend Fern with short, varied, visual vocabulary exercises inspired by the
+**Implemented:** Phases 1–3 and the Phase 4 practice dashboard summaries are
+built (see "Implementation notes" below). Timed practice and any connection to
+the daily timer remain pending owner approval. The phases below extend Fern
+with short, varied, visual vocabulary exercises inspired by the
 interaction patterns in the supplied reference: choosing a picture, completing
 a phrase with word tiles, and spelling with letter tiles. Use Fern's own
 branding, assets, and layouts rather than copying another app's artwork or
@@ -413,6 +415,27 @@ collections never yield a misleading or unanswerable question.
 **Exit:** summaries reconcile with stored attempts across time zones, clearly
 label practice versus reviews, and do not silently change the daily timer or
 review streak.
+
+### Implementation notes
+
+- Migration `drizzle/0002_practice_sessions.sql` adds `practice_sessions`,
+  `practice_questions` and `practice_attempts` (additive; partial unique index
+  `practice_sessions_one_active`). Run `npm run db:migrate` against each
+  intended database before deploying the UI.
+- `src/lib/practice-engine.ts` contains pure, seeded question generation and
+  grading for all seven modes (meaning, word match, synonym, antonym,
+  sentence, spelling, picture). `src/lib/practice.ts` holds the transactional
+  service and `getPracticeStats`, whose daily figures use `REVIEW_TIME_ZONE`.
+- Owner-only, same-origin routes: `GET /api/practice/preview`,
+  `GET|POST /api/practice/sessions`, `GET /api/practice/sessions/:id`,
+  `POST /api/practice/sessions/:id/answers`,
+  `POST /api/practice/sessions/:id/finish`, and
+  `POST /api/practice/sessions/:id/questions/:questionId/replace` (swaps a
+  picture question whose image fails to load for another mode).
+- UI: `/practice` (setup or resume/abandon) and `/practice/:id` (full-screen
+  player with keyboard shortcuts 1–4 and Enter, letter tiles with a typing
+  fallback, feedback sheet and summary).
+- Not implemented: timed mode, audio, adaptive difficulty.
 
 ### Verification and rollout checklist
 

@@ -16,10 +16,10 @@ export default async function ReviewPage() {
         reviewedToday={progress.reviewedToday}
       />
       <div className="review-content">
-        <div className="review-heading">
-          <p className="eyebrow">Daily review</p>
+        <div className="page-heading center">
+          <p className="eyebrow">Daily review · {progress.reviewedToday} reviewed today</p>
           <h1>Review your words</h1>
-          <p className="muted">Recall each word, then check your answer.</p>
+          <p className="muted">Recall each word, then flip the card to check.</p>
         </div>
         <ReviewDeck words={dueWords} />
       </div>

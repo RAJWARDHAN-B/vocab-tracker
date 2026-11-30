@@ -68,3 +68,71 @@ export const studySessions = sqliteTable(
   },
   (table) => [uniqueIndex("study_sessions_local_day_unique").on(table.localDay)],
 );
+
+export const PRACTICE_SESSION_STATUSES = ["active", "completed", "abandoned"] as const;
+export const PRACTICE_OUTCOMES = ["correct", "incorrect", "skipped"] as const;
+
+export const practiceSessions = sqliteTable(
+  "practice_sessions",
+  {
+    id: text("id").primaryKey(),
+    status: text("status", { enum: PRACTICE_SESSION_STATUSES }).notNull(),
+    settings: text("settings", { mode: "json" })
+      .$type<{ tag: string | null; dueFirst: boolean }>()
+      .notNull(),
+    plannedCount: integer("planned_count").notNull(),
+    startedAt: text("started_at").notNull(),
+    endedAt: text("ended_at"),
+  },
+  (table) => [
+    uniqueIndex("practice_sessions_one_active")
+      .on(table.status)
+      .where(sql`status = 'active'`),
+    index("practice_sessions_started_at_idx").on(table.startedAt),
+    check(
+      "practice_sessions_status_check",
+      sql`${table.status} IN ('active', 'completed', 'abandoned')`,
+    ),
+  ],
+);
+
+export const practiceQuestions = sqliteTable(
+  "practice_questions",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => practiceSessions.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    exerciseType: text("exercise_type").notNull(),
+    wordId: text("word_id").references(() => words.id, { onDelete: "set null" }),
+    snapshot: text("snapshot", { mode: "json" }).$type<unknown>().notNull(),
+  },
+  (table) => [
+    uniqueIndex("practice_questions_session_position_unique").on(
+      table.sessionId,
+      table.position,
+    ),
+  ],
+);
+
+export const practiceAttempts = sqliteTable(
+  "practice_attempts",
+  {
+    id: text("id").primaryKey(),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => practiceQuestions.id, { onDelete: "cascade" }),
+    submittedAnswer: text("submitted_answer"),
+    outcome: text("outcome", { enum: PRACTICE_OUTCOMES }).notNull(),
+    answeredAt: text("answered_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("practice_attempts_question_unique").on(table.questionId),
+    index("practice_attempts_answered_at_idx").on(table.answeredAt),
+    check(
+      "practice_attempts_outcome_check",
+      sql`${table.outcome} IN ('correct', 'incorrect', 'skipped')`,
+    ),
+  ],
+);

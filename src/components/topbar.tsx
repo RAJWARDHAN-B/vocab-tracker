@@ -1,43 +1,72 @@
 import Link from "next/link";
 import { FernMark } from "@/components/fern-mark";
+import { BoltIcon, CardsIcon, GridIcon, PlusIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 
+type Section = "words" | "review" | "practice" | "add";
+
 type TopbarProps = {
-  active?: "words" | "review";
+  active?: Section;
   dueCount?: number;
   reviewedToday?: number;
 };
 
+const NAV: { key: Section; href: string; label: string; Icon: typeof GridIcon }[] = [
+  { key: "words", href: "/", label: "Words", Icon: GridIcon },
+  { key: "review", href: "/review", label: "Review", Icon: CardsIcon },
+  { key: "practice", href: "/practice", label: "Practice", Icon: BoltIcon },
+  { key: "add", href: "/words/new", label: "Add", Icon: PlusIcon },
+];
+
 export function Topbar({ active, dueCount, reviewedToday }: TopbarProps) {
   return (
-    <header className="topbar">
-      <Link className="brand" href="/">
-        <FernMark className="brand-mark" />
-        <span>Fern</span>
-      </Link>
-      <nav aria-label="Primary" className="topbar-actions">
-        {typeof reviewedToday === "number" && (
-          <span className="muted topbar-meta">{reviewedToday} reviewed today</span>
-        )}
-        <Link
-          aria-current={active === "words" ? "page" : undefined}
-          className={active === "words" ? "nav-link nav-link-active" : "nav-link"}
-          href="/"
-        >
-          Words
+    <>
+      <header className="topbar">
+        <Link className="brand" href="/">
+          <span className="brand-badge"><FernMark size={20} /></span>
+          <span>Fern</span>
         </Link>
-        <Link
-          aria-current={active === "review" ? "page" : undefined}
-          className={active === "review" ? "nav-link nav-link-active" : "nav-link"}
-          href="/review"
-        >
-          Review
-          {typeof dueCount === "number" && dueCount > 0 && (
-            <span className="nav-count">{dueCount}</span>
+        <nav aria-label="Primary" className="topbar-nav">
+          {NAV.map(({ key, href, label, Icon }) => (
+            <Link
+              aria-current={active === key ? "page" : undefined}
+              className={`nav-pill${active === key ? " is-active" : ""}`}
+              href={href}
+              key={key}
+            >
+              <Icon size={18} />
+              {label}
+              {key === "review" && typeof dueCount === "number" && dueCount > 0 && (
+                <span className="nav-count" aria-label={`${dueCount} due`}>{dueCount}</span>
+              )}
+            </Link>
+          ))}
+        </nav>
+        <div className="topbar-end">
+          {typeof reviewedToday === "number" && (
+            <span className="topbar-meta">{reviewedToday} reviewed today</span>
           )}
-        </Link>
-        <LogoutButton />
+          <LogoutButton />
+        </div>
+      </header>
+      <nav aria-label="Primary mobile" className="tabbar">
+        {NAV.map(({ key, href, label, Icon }) => (
+          <Link
+            aria-current={active === key ? "page" : undefined}
+            className={`tab${active === key ? " is-active" : ""}${key === "add" ? " tab-add" : ""}`}
+            href={href}
+            key={key}
+          >
+            <span className="tab-icon">
+              <Icon size={22} />
+              {key === "review" && typeof dueCount === "number" && dueCount > 0 && (
+                <span className="tab-dot" aria-label={`${dueCount} due`}>{dueCount}</span>
+              )}
+            </span>
+            <span>{label}</span>
+          </Link>
+        ))}
       </nav>
-    </header>
+    </>
   );
 }
