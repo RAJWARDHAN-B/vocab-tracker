@@ -128,6 +128,8 @@ describe("GET /api/agent", () => {
       "/api/agent/words",
       "/api/agent/words",
       "/api/agent/images",
+      "/api/agent/gre/questions",
+      "/api/agent/gre/questions",
       "/api/agent/words/{id_or_word}",
     ]);
 

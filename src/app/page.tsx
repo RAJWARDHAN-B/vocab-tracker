@@ -100,6 +100,13 @@ export default async function HomePage({ searchParams }: Props) {
             </span>
           </span>
         </Link>
+        <Link className="action-tile action-gre" href="/gre">
+          <span className="action-icon"><TargetIcon size={30} /></span>
+          <span className="action-text">
+            <strong>GRE Practice</strong>
+            <span>Sentence Equivalence &amp; Text Completion</span>
+          </span>
+        </Link>
       </div>
 
       <section className="words-section" id="collection">

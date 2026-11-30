@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { WORD_TAGS } from "@/lib/validation";
+import type { GreQuestionInput } from "@/lib/gre-validation";
 
 export const words = sqliteTable(
   "words",
@@ -134,5 +135,36 @@ export const practiceAttempts = sqliteTable(
       "practice_attempts_outcome_check",
       sql`${table.outcome} IN ('correct', 'incorrect', 'skipped')`,
     ),
+  ],
+);
+
+export const greQuestions = sqliteTable(
+  "gre_questions",
+  {
+    id: text("id").primaryKey(),
+    type: text("type", { enum: ["se", "tc"] }).notNull(),
+    contentHash: text("content_hash").notNull(),
+    content: text("content", { mode: "json" }).$type<GreQuestionInput>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("gre_questions_content_hash_unique").on(table.contentHash),
+    index("gre_questions_type_idx").on(table.type),
+    check("gre_questions_type_check", sql`${table.type} IN ('se', 'tc')`),
+  ],
+);
+
+export const greAttempts = sqliteTable(
+  "gre_attempts",
+  {
+    id: text("id").primaryKey(),
+    questionId: text("question_id").notNull().references(() => greQuestions.id, { onDelete: "cascade" }),
+    answers: text("answers", { mode: "json" }).$type<string[][]>().notNull(),
+    correct: integer("correct", { mode: "boolean" }).notNull(),
+    answeredAt: text("answered_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("gre_attempts_question_unique").on(table.questionId),
+    check("gre_attempts_correct_check", sql`${table.correct} IN (0, 1)`),
   ],
 );

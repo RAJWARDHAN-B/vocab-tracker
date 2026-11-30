@@ -12,31 +12,7 @@ import {
   wordInputSchema,
 } from "@/lib/validation";
 import { createWord } from "@/lib/words";
-
-async function readLimitedBody(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new Error("Request body is required.");
-
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > WORD_LIMITS.maxBodyBytes) {
-      await reader.cancel();
-      throw new RangeError("Request body is too large.");
-    }
-    chunks.push(value);
-  }
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(body);
-}
+import { readLimitedBody } from "@/lib/request-body";
 
 export async function handleAssistantWordImport(request: Request) {
   const auth = authenticateAssistantRequest(request);
@@ -61,7 +37,7 @@ export async function handleAssistantWordImport(request: Request) {
 
     let body: unknown;
     try {
-      body = JSON.parse(await readLimitedBody(request));
+      body = JSON.parse(await readLimitedBody(request, WORD_LIMITS.maxBodyBytes));
     } catch (error) {
       if (error instanceof RangeError) {
         return NextResponse.json(

@@ -459,6 +459,40 @@ review streak.
   interrupted, leave existing review available and disable the new entry point
   until the schema and application version are compatible.
 
+## GRE Practice: Sentence Equivalence and Text Completion
+
+Implemented as a separate owner-only question bank at `/gre`, with an SE/TC
+selector and a focused player at `/gre/:id`. Unlike vocabulary practice, these
+questions are authored and uploaded by the assistant rather than generated
+from saved words. They do not affect reviews, streaks, or study sessions.
+
+- SE: one blank, six choices, exactly two answers yielding equivalent meanings.
+- TC: one to three blanks; five choices for a single blank, otherwise three
+  choices per blank; exactly one answer per blank. Both formats use
+  all-or-nothing scoring, without time limits or official score estimates.
+- `gre_questions` stores immutable validated question content and a unique
+  normalized content hash. `gre_attempts` stores the first answer per question,
+  its server-graded result and UTC timestamp. Migration
+  `drizzle/0003_gre_practice.sql` is additive.
+- The agent uses `GET|POST /api/agent/gre/questions` with the existing bearer key
+  and shared rate limits. `GET /api/agent` advertises JSON schemas, examples
+  and editorial/cross-field rules for blanks, options, correct answers and
+  explanations. Batch imports return per-entry created/duplicate/invalid status;
+  retries do not overwrite existing content.
+- Owner APIs: `GET /api/gre/questions`, `GET /api/gre/questions/:id`, and
+  `POST /api/gre/questions/:id/answers`. Unanswered views and all bank listings
+  omit answer keys and explanations. After solving, the persisted answer, correct
+  answers and explanation remain available across reloads. Identical submissions
+  replay safely; conflicts return 409. The unique attempt constraint handles
+  simultaneous tabs. Agent-authorized reads intentionally include solutions.
+- Plain-text passage markers are `{{1}}` through `{{3}}`, exactly once in order.
+  Correct answer arrays follow blank order. Solutions are not placed in passage
+  or option text. Only original or appropriately licensed question material
+  should be uploaded; the app is not affiliated with ETS.
+
+See README for complete upload examples and the migration command, including
+explicit dotenv loading. Deploy the migration before exposing the new UI.
+
 ## Owner interface
 
 - **Sign-in:** authenticate and reject accounts other than the owner.

@@ -33,6 +33,107 @@ database (including Turso) before deploying. The owner-session routes live
 under `/api/practice/` (see IMPLEMENTATION.md); the assistant API key cannot
 access them.
 
+## GRE Practice (SE and TC)
+
+Open **GRE Practice** (`/gre`) to play agent-uploaded questions:
+
+- **Sentence Equivalence:** one blank, six choices, select exactly two that
+  produce equivalent meanings.
+- **Text Completion:** one to three blanks; five choices for one blank, or
+  three choices per blank for multi-blank questions. Select one per blank.
+- Scoring is all-or-nothing. The first submitted answer is saved; answers and
+  explanations appear after submission and remain available when reopening a
+  solved question. Unanswered questions appear first in the bank. These drills
+  are untimed and do not alter vocabulary reviews, streaks or the daily timer.
+
+### Uploading questions through the AI agent
+
+Have the agent read `GET /api/agent` (JSON or Markdown). Its GRE section includes
+schemas, cross-field validation rules, and complete SE and TC examples.
+
+- `POST /api/agent/gre/questions` accepts `{ "questions": [...] }` (1–50 entries).
+- `GET /api/agent/gre/questions?type=se&limit=20&offset=0` lists saved questions,
+  including solutions, for the authenticated agent. `type` is optional (`se` or
+  `tc`), `limit` is 1–100, and `offset` is non-negative.
+- Both require `Authorization: Bearer <ASSISTANT_API_KEY>`. Uploads share the
+  60/hour import bucket; reads share the 180/hour agent-read bucket.
+
+Example SE upload body (original practice material):
+
+```json
+{
+  "questions": [{
+    "type": "se",
+    "passage": "Unlike the confusing first draft, the revised instructions were {{1}}, allowing every participant to follow them.",
+    "options": [[
+      { "id": "A", "text": "lucid" },
+      { "id": "B", "text": "opaque" },
+      { "id": "C", "text": "irrelevant" },
+      { "id": "D", "text": "clear" },
+      { "id": "E", "text": "incomplete" },
+      { "id": "F", "text": "cryptic" }
+    ]],
+    "correct_answers": [["A", "D"]],
+    "explanation": "The contrast with confusing and the successful participants require clarity. Lucid and clear produce equivalent sentences. Opaque and cryptic imply confusion; irrelevant and incomplete do not express clarity."
+  }]
+}
+```
+
+Save that body as `gre-questions.json`, then upload it:
+
+```sh
+curl "$BASE_URL/api/agent/gre/questions" \
+  -H "Authorization: Bearer $ASSISTANT_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data-binary @gre-questions.json
+```
+
+For TC, use `"type": "tc"` and one options array and answer array per blank.
+Put `{{1}}`, `{{2}}`, `{{3}}` in the passage exactly once each, in order, as
+needed. Use distinct uppercase option IDs A–I across the question (A–C for
+blank 1, D–F for blank 2, G–I for blank 3; A–E for a single blank). Example
+two-blank answer key: `[["B"], ["F"]]`. SE has only `{{1}}` and two correct IDs
+in its single answer array.
+
+The 256 KiB body limit applies. Passage, option text and explanation limits are
+4,000, 300 and 8,000 characters respectively. Explanation is required, plain
+text, and should explain context clues and distractors. Entries are validated
+independently: inspect each `results` item for `created`, `duplicate` or `invalid`.
+Duplicates return the existing ID without overwriting answers or explanations;
+they are detected using normalized type, passage and options regardless of
+option order/IDs. Use original or appropriately licensed material, not copied
+proprietary GRE questions. This is independent practice, not an official ETS test.
+
+Owner-session endpoints (the bearer key alone cannot play):
+
+- `GET /api/gre/questions` — same filters/pagination, never includes solutions.
+- `GET /api/gre/questions/:id` — public question; saved feedback only if solved.
+- `POST /api/gre/questions/:id/answers` — body `{ "answers": [["A", "D"]] }`
+  for SE, or one ID per blank for TC. Requires owner login and a same-origin
+  request. Returns saved feedback, explanation, and the next unanswered question
+  ID of that type. Identical retries are safe; conflicting submissions return
+  `409` without changing the saved answer.
+
+### Database migration
+
+Migration `drizzle/0003_gre_practice.sql` adds the GRE question bank and attempts.
+Before deploying, run migrations against the intended database. The script does
+not automatically load dotenv files. With the target URL/token exported:
+
+```sh
+npm run db:migrate
+```
+
+Or, to explicitly load your configured dotenv file (Node 20.9+):
+
+```sh
+node --env-file=.env.local --import tsx src/db/migrate.ts
+```
+
+Use `--env-file=.env` instead if that is where your configuration lives. Exported
+environment values take precedence. Check the target and back up your database
+first; no remote database migration is performed automatically.
+
 ## Assistant agent API
 
 All assistant endpoints require `Authorization: Bearer <ASSISTANT_API_KEY>`:

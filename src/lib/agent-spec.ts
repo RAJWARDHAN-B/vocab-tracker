@@ -5,8 +5,9 @@ import {
 } from "@/lib/rate-limit";
 import { MAX_IMAGE_BYTES } from "@/lib/image-upload";
 import { WORD_LIMITS, WORD_TAGS, type WordTag } from "@/lib/validation";
+import { greQuestionJsonSchema, type GreQuestionInput } from "@/lib/gre-validation";
 
-export const AGENT_SPEC_VERSION = "1.2.0";
+export const AGENT_SPEC_VERSION = "1.3.0";
 export const AGENT_LIST_DEFAULT_LIMIT = 50;
 export const AGENT_LIST_MAX_LIMIT = 100;
 
@@ -87,7 +88,10 @@ export type AgentSpec = {
     BatchUploadRequest: Record<string, unknown>;
     BatchUploadResponse: Record<string, unknown>;
     WordRecord: Record<string, unknown>;
+    GreQuestionInput: Record<string, unknown>;
+    GreBatchUploadRequest: Record<string, unknown>;
   };
+  gre_practice: { rules: string[]; example: { questions: GreQuestionInput[] } };
   examples: {
     batch_upload_request: Record<string, unknown>;
     batch_upload_response: Record<string, unknown>;
@@ -301,7 +305,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
     name: "Fern Vocabulary Agent API",
     version: AGENT_SPEC_VERSION,
     description:
-      "Authenticated API for an AI assistant to inspect schema/instructions, read or search saved vocabulary words, and batch-upload new vocabulary entries into Fern.",
+      "Authenticated API for an AI assistant to inspect schema/instructions, read or search vocabulary, and upload words and GRE SE/TC practice questions into Fern.",
     base_url: baseUrl,
     authentication: {
       type: "bearer",
@@ -320,6 +324,7 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         "Look up a single word by UUID or spelling (GET /api/agent/words/{id_or_word})",
         "Upload vocabulary words in batches of 1 to 50 (POST /api/agent/words or POST /api/words)",
         "Upload image files (POST /api/agent/images)",
+        "Upload and inspect GRE Sentence Equivalence and Text Completion questions (GET|POST /api/agent/gre/questions)",
       ],
       not_allowed: [
         "Updating or overwriting existing words (owner edits words in the web app)",
@@ -391,6 +396,34 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
         },
         response_summary:
           "201 Created with { image_url: string }. 400 for invalid image data, 413 above 4 MiB, 415 for an unsupported Content-Type, 429 if rate-limited, 503 if storage is not configured, or 502 if storage fails.",
+      },
+      {
+        method: "POST",
+        path: "/api/agent/gre/questions",
+        summary: "Uploads 1 to 50 original GRE-format SE/TC questions with options, answer keys and explanations. Each entry is validated independently.",
+        rate_limit: {
+          bucket: "import",
+          max_requests: IMPORT_RATE_LIMIT_MAX,
+          window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+        },
+        request_schema_ref: "#/schemas/GreBatchUploadRequest",
+        response_summary: "200 { results: [{ index, status: 'created'|'duplicate'|'invalid', id?, errors? }] }. Duplicate content returns its existing ID without overwriting. 400 invalid envelope/JSON, 413 above 256 KiB, 429 rate limit. See gre_practice for cross-field rules.",
+      },
+      {
+        method: "GET",
+        path: "/api/agent/gre/questions",
+        summary: "Lists uploaded GRE questions including answer keys and explanations for the authenticated agent.",
+        rate_limit: {
+          bucket: "agent-read",
+          max_requests: AGENT_READ_RATE_LIMIT_MAX,
+          window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+        },
+        query_parameters: {
+          type: "Optional 'se' or 'tc'.",
+          limit: "Integer 1–100, default 20.",
+          offset: "Non-negative integer, default 0.",
+        },
+        response_summary: "200 { questions, total, limit, offset }; unanswered first, then newest first. 400 invalid filters/pagination. Owner-facing /api/gre routes hide solutions until solved.",
       },
       {
         method: "GET",
@@ -478,6 +511,53 @@ export function buildAgentSpec(baseUrl = ""): AgentSpec {
       BatchUploadRequest: batchUploadRequestSchemaJson,
       BatchUploadResponse: batchUploadResponseSchemaJson,
       WordRecord: wordRecordSchemaJson,
+      GreQuestionInput: greQuestionJsonSchema,
+      GreBatchUploadRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: ["questions"],
+        properties: { questions: { type: "array", minItems: 1, maxItems: 50, items: { $ref: "#/schemas/GreQuestionInput" } } },
+      },
+    },
+    gre_practice: {
+      rules: [
+        "Create original GRE-style practice material or use material you have permission to publish; do not copy proprietary exam questions. This is independent practice, not an official ETS test.",
+        "POST { questions: [...] }. Required per entry: type ('se'|'tc'), passage, options (array of choice arrays, one per blank), correct_answers (array of ID arrays), explanation.",
+        "In passage, use each blank token once in order: {{1}}, then {{2}}, then {{3}}. No other braces. Passage max 4000 chars; option text max 300; explanation max 8000, nonempty plain text.",
+        "SE: a single sentence with exactly one blank, six distinct options, exactly two different correct IDs. Both choices must complete the sentence with equivalent meaning, not merely be synonyms in isolation.",
+        "TC: a passage of one to five sentences with one to three blanks; five choices for one blank, otherwise three choices per blank. Exactly one correct ID for each blank; no partial credit.",
+        "Option IDs are single uppercase letters A–I, unique across the entire question. Use A–F for SE, A–E for single-blank TC, A–C/D–F/G–I for multi-blank TC. Choice texts must be distinct within each blank.",
+        "correct_answers follows blank order and may only reference IDs from that blank's options. SE example: [[\"A\",\"D\"]]; two-blank TC: [[\"B\"],[\"F\"]].",
+        "Explain the contextual clues, why each correct choice fits, and why plausible distractors fail. Do not put answer spoilers in passage or options.",
+        "Uploads share the word-import limit (60 requests/hour) and 256 KiB body limit. Inspect every result; invalid entries are not saved.",
+        "Duplicate detection uses normalized type/passage/option text, ignoring option order/IDs and answer/explanation changes. Retrying never overwrites an existing question.",
+        "Owner submits once; identical retries return saved feedback, conflicting answers return 409. Correct answers and explanations are revealed only after submission on owner-facing routes. Agent reads intentionally include solutions; never expose the bearer key to the browser.",
+      ],
+      example: {
+        questions: [
+          {
+            type: "se",
+            passage: "Although her colleagues relied on elaborate jargon, the scientist's account was {{1}}, making a difficult idea easy for newcomers to grasp.",
+            options: [[
+              { id: "A", text: "lucid" }, { id: "B", text: "evasive" },
+              { id: "C", text: "convoluted" }, { id: "D", text: "clear" },
+              { id: "E", text: "speculative" }, { id: "F", text: "fragmentary" },
+            ]],
+            correct_answers: [["A", "D"]],
+            explanation: "The contrast with elaborate jargon and the phrase 'easy for newcomers to grasp' require clarity. Lucid and clear both produce that meaning. Evasive avoids the issue; convoluted and fragmentary hinder understanding; speculative concerns uncertainty rather than clarity.",
+          },
+          {
+            type: "tc",
+            passage: "The report's confident tone initially inspired {{1}}, but its unsupported conclusions soon prompted {{2}}.",
+            options: [
+              [{ id: "A", text: "trust" }, { id: "B", text: "apathy" }, { id: "C", text: "alarm" }],
+              [{ id: "D", text: "admiration" }, { id: "E", text: "skepticism" }, { id: "F", text: "certainty" }],
+            ],
+            correct_answers: [["A"], ["E"]],
+            explanation: "The confident tone initially encourages trust. 'But' signals a reversal: conclusions without support prompt skepticism, not admiration or certainty. Apathy and alarm do not supply the positive starting point needed by the contrast.",
+          },
+        ],
+      },
     },
     examples: {
       batch_upload_request: {
@@ -614,6 +694,16 @@ export function renderAgentSpecMarkdown(spec: AgentSpec): string {
   }
 
   lines.push(
+    "## GRE Practice: SE and TC",
+    "",
+    ...spec.gre_practice.rules.map((rule) => `- ${rule}`),
+    "",
+    "### Example: GRE Question Upload",
+    "",
+    "```json",
+    JSON.stringify(spec.gre_practice.example, null, 2),
+    "```",
+    "",
     "## Workflow",
     "",
     ...spec.instructions.workflow,

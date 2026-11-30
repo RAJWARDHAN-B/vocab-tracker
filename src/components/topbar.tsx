@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { FernMark } from "@/components/fern-mark";
-import { BoltIcon, CardsIcon, GridIcon, PlusIcon } from "@/components/icons";
+import { BoltIcon, CardsIcon, GridIcon, PlusIcon, TargetIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 
-type Section = "words" | "review" | "practice" | "add";
+type Section = "words" | "review" | "practice" | "gre" | "add";
 
 type TopbarProps = {
   active?: Section;
@@ -15,6 +15,7 @@ const NAV: { key: Section; href: string; label: string; Icon: typeof GridIcon }[
   { key: "words", href: "/", label: "Words", Icon: GridIcon },
   { key: "review", href: "/review", label: "Review", Icon: CardsIcon },
   { key: "practice", href: "/practice", label: "Practice", Icon: BoltIcon },
+  { key: "gre", href: "/gre", label: "GRE Practice", Icon: TargetIcon },
   { key: "add", href: "/words/new", label: "Add", Icon: PlusIcon },
 ];
 
@@ -63,7 +64,7 @@ export function Topbar({ active, dueCount, reviewedToday }: TopbarProps) {
                 <span className="tab-dot" aria-label={`${dueCount} due`}>{dueCount}</span>
               )}
             </span>
-            <span>{label}</span>
+            <span>{key === "gre" ? "GRE" : label}</span>
           </Link>
         ))}
       </nav>
