@@ -241,12 +241,32 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 .word-detail-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .word-detail-list li { padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
 .word-detail-meta { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-.word-slideshow-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.word-slideshow-controls { display: flex; align-items: center; gap: 10px; }
-.word-slideshow-controls .button { min-height: 42px; padding: 0 16px; font-size: 14px; }
-.word-slideshow-count { min-width: 62px; color: var(--muted); font-size: 14px; font-weight: 800; text-align: center; }
-.word-slideshow-card { margin-top: 0; }
-.word-slideshow-hint { margin: 14px 0 0; color: var(--faint); font-size: 13px; text-align: center; }
+.word-slideshow { width: min(1060px, 100%); margin: 0 auto; padding-top: 24px; }
+.word-slideshow-toolbar { margin-bottom: 14px; }
+.word-slideshow-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.word-slideshow-layout.has-image { grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+.word-slideshow-image { display: flex; height: min(58vh, 500px); min-height: 220px; flex-direction: column; margin: 0; }
+.word-slideshow-image img { flex: 1; width: 100%; height: 100%; min-height: 0; max-height: none; object-fit: contain; }
+.word-slideshow-content { min-width: 0; }
+.word-slideshow-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.word-slideshow-heading h1 { margin: 8px 0 0; font-size: clamp(30px, 3.5vw, 42px); overflow-wrap: anywhere; }
+.word-slideshow-edit { display: inline-flex; min-height: 44px; align-items: center; padding: 0 4px 0 10px; color: var(--faint); font-size: 13px; font-weight: 800; opacity: 0.8; }
+.word-slideshow-edit:hover { color: var(--text); opacity: 1; }
+.word-slideshow-content .word-detail-section { margin-top: 16px; }
+.word-slideshow-content .word-detail-section h2 { margin-bottom: 5px; font-size: 12px; }
+.word-slideshow-content .word-detail-section p { font-size: 14px; line-height: 1.45; }
+.word-slideshow-content .word-detail-list { gap: 6px; }
+.word-slideshow-content .word-detail-list li { padding: 5px 9px; font-size: 13px; }
+.word-slideshow-content .word-detail-meta { gap: 8px 16px; margin-top: 18px; padding-top: 12px; font-size: 12px; }
+.word-slideshow-card { margin-top: 0; padding: 24px; overflow: hidden; touch-action: pan-y; }
+.word-slideshow-card.slide-next { animation: slideshow-from-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.word-slideshow-card.slide-previous { animation: slideshow-from-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.word-slideshow-navigation { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 10px; }
+.word-slideshow-nav { display: inline-flex; min-height: 44px; align-items: center; justify-self: start; gap: 8px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--faint); font-size: 14px; font-weight: 800; transition: background 0.15s, color 0.15s; }
+.word-slideshow-nav:last-child { justify-self: end; }
+.word-slideshow-nav:hover { background: var(--surface); color: var(--muted); }
+.word-slideshow-count { min-width: 62px; color: var(--muted); font-size: 13px; font-weight: 800; text-align: center; }
+.word-slideshow-hint { margin: 4px 0 0; color: var(--faint); font-size: 12px; text-align: center; }
 .word-slideshow-empty { margin-top: 20px; }
 
 /* Login ----------------------------------------------------------------- */
@@ -461,6 +481,8 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
 @keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), 320px) rotate(540deg); } }
+@keyframes slideshow-from-right { from { opacity: 0.55; transform: translateX(28px) rotate(1deg) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes slideshow-from-left { from { opacity: 0.55; transform: translateX(-28px) rotate(-1deg) scale(0.985); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
@@ -507,9 +529,16 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
   .word-detail-heading { align-items: center; gap: 12px; }
   .word-detail-edit { min-height: 42px; padding: 0 14px; font-size: 14px; }
   .word-detail-pair { grid-template-columns: 1fr; gap: 0; }
-  .word-slideshow-toolbar { align-items: flex-start; flex-direction: column; }
-  .word-slideshow-controls { width: 100%; }
-  .word-slideshow-controls .button { flex: 1; }
+  .word-slideshow { padding-top: 18px; }
+  .word-slideshow-card { padding: 16px; }
+  .word-slideshow-layout.has-image { grid-template-columns: 1fr; gap: 6px; }
+  .word-slideshow-image { height: clamp(100px, 19vh, 160px); min-height: 0; }
+  .word-slideshow-heading h1 { font-size: clamp(28px, 8vw, 36px); }
+  .word-slideshow-content .word-detail-section { margin-top: 12px; }
+  .word-slideshow-content .word-detail-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .word-slideshow-content .word-detail-list li { padding: 4px 7px; font-size: 12px; }
+  .word-slideshow-navigation { margin-top: 6px; }
+  .word-slideshow-nav { padding: 0 8px; font-size: 13px; }
   .two-columns { grid-template-columns: 1fr; gap: 16px; }
   .review-actions .button { min-height: 60px; }
   .choice { min-height: 72px; font-size: 15px; }
