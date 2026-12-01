@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
+import { SoundEffectsProvider } from "@/components/sound-effects";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -26,7 +27,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={nunito.variable}>
-      <body>{children}</body>
+      <body>
+        <SoundEffectsProvider>{children}</SoundEffectsProvider>
+      </body>
     </html>
   );
 }

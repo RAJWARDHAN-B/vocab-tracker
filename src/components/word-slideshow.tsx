@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeftIcon } from "@/components/icons";
+import { useSoundEffects } from "@/components/sound-effects";
 import type { WordRow } from "@/lib/words";
 import { REVIEW_TIME_ZONE } from "@/lib/time";
 
@@ -10,6 +11,7 @@ type Props = { words: WordRow[] };
 
 export function WordSlideshow({ words }: Props) {
   const [index, setIndex] = useState(0);
+  const { playChime } = useSoundEffects();
 
   function showPrevious() {
     setIndex((current) => (current - 1 + words.length) % words.length);
@@ -25,16 +27,18 @@ export function WordSlideshow({ words }: Props) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "ArrowLeft") {
         event.preventDefault();
+        playChime();
         setIndex((current) => (current - 1 + words.length) % words.length);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
+        playChime();
         setIndex((current) => (current + 1) % words.length);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [words.length]);
+  }, [playChime, words.length]);
 
   if (!words.length) {
     return (

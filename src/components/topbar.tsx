@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FernMark } from "@/components/fern-mark";
 import { BoltIcon, CardsIcon, GridIcon, PlusIcon, TargetIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
+import { SoundToggle } from "@/components/sound-effects";
 
 type Section = "words" | "review" | "practice" | "gre" | "add";
 
@@ -47,6 +48,7 @@ export function Topbar({ active, dueCount, reviewedToday }: TopbarProps) {
           {typeof reviewedToday === "number" && (
             <span className="topbar-meta">{reviewedToday} reviewed today</span>
           )}
+          <SoundToggle />
           <LogoutButton />
         </div>
       </header>

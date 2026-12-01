@@ -95,6 +95,7 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 .topbar-meta { color: var(--muted); font-size: 14px; }
 .icon-button { display: inline-grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 14px; background: var(--surface); color: var(--muted); transition: background 0.15s, color 0.15s; }
 .icon-button:hover { background: var(--surface-2); color: var(--text); }
+.sound-toggle[aria-pressed="true"] { color: var(--green); }
 .icon-button.light { background: rgba(255, 255, 255, 0.2); color: var(--tile-ink, #fff); }
 .icon-button.light:hover { background: rgba(255, 255, 255, 0.32); }
 
