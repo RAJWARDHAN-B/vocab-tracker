@@ -101,7 +101,7 @@ export function WordSlideshow({ words }: Props) {
       >
         <div className={`word-slideshow-layout${word.imageUrl ? " has-image" : ""}`}>
           {word.imageUrl && (
-            <figure className="word-detail-image word-slideshow-image">
+            <figure className={`word-detail-image word-slideshow-image${word.imageCaption ? " has-caption" : ""}`}>
               <img src={word.imageUrl} alt={word.imageCaption || `Image for ${word.word}`} />
               {word.imageCaption && <figcaption>{word.imageCaption}</figcaption>}
             </figure>
