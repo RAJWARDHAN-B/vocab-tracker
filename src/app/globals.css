@@ -40,6 +40,8 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
+    radial-gradient(900px 700px at 100% 72%, rgba(19, 196, 180, 0.08), transparent 70%),
+    radial-gradient(1000px 600px at 48% -14%, rgba(61, 139, 255, 0.1), transparent 68%),
     radial-gradient(1200px 600px at 110% -10%, rgba(143, 91, 255, 0.28), transparent 60%),
     radial-gradient(900px 500px at -20% 10%, rgba(255, 77, 141, 0.16), transparent 60%),
     var(--bg);
