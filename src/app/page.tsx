@@ -111,7 +111,12 @@ export default async function HomePage({ searchParams }: Props) {
 
       <section className="words-section" id="collection">
         <div className="section-heading">
-          <h2>Your collection <span className="count-badge">{words.length}</span></h2>
+          <div className="collection-heading">
+            <h2>Your collection <span className="count-badge">{words.length}</span></h2>
+            <Link className="button button-secondary slideshow-link" href="/words/slideshow">
+              <CardsIcon size={18} /> Slideshow
+            </Link>
+          </div>
           <form action="/#collection" className="search-form" role="search">
             <SearchIcon size={18} className="search-icon" />
             <input aria-label="Search words" name="q" placeholder="Search words" defaultValue={q} />

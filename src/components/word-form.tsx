@@ -93,7 +93,7 @@ export function WordForm({ initialWord }: Props) {
         );
         return;
       }
-      router.push("/");
+      router.push(initialWord ? `/words/${initialWord.id}` : "/");
       router.refresh();
     } catch {
       setError("Could not reach the server. Your entries are still here; try again.");
