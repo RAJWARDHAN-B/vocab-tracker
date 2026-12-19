@@ -2,6 +2,7 @@
 
 import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSoundEffects } from "@/components/sound-effects";
 import { WORD_TAGS, type WordInput, type WordTag } from "@/lib/validation";
 
 type InitialWord = {
@@ -21,6 +22,7 @@ type Props = { initialWord?: InitialWord };
 
 export function WordForm({ initialWord }: Props) {
   const router = useRouter();
+  const { prepareSound, playSound } = useSoundEffects();
   const [word, setWord] = useState(initialWord?.word ?? "");
   const [tag, setTag] = useState<WordTag | "">(initialWord?.tag ?? "");
   const [meaning, setMeaning] = useState(initialWord?.meaning ?? "");
@@ -39,6 +41,7 @@ export function WordForm({ initialWord }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    prepareSound();
     setSubmitting(true);
     setError("");
     setFieldErrors({});
@@ -93,6 +96,7 @@ export function WordForm({ initialWord }: Props) {
         );
         return;
       }
+      playSound("saved");
       router.push(initialWord ? `/words/${initialWord.id}` : "/");
       router.refresh();
     } catch {

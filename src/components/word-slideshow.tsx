@@ -14,17 +14,18 @@ export function WordSlideshow({ words }: Props) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<Direction | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const { playChime } = useSoundEffects();
+  const { playSound } = useSoundEffects();
 
   const navigate = useCallback((nextDirection: Direction) => {
-    if (!words.length) return;
+    if (words.length < 2) return;
+    playSound("turn");
     setDirection(nextDirection);
     setIndex((current) => (
       nextDirection === "next"
         ? (current + 1) % words.length
         : (current - 1 + words.length) % words.length
     ));
-  }, [words.length]);
+  }, [playSound, words.length]);
 
   useEffect(() => {
     if (!words.length) return;
@@ -32,18 +33,16 @@ export function WordSlideshow({ words }: Props) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        playChime();
         navigate("previous");
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        playChime();
         navigate("next");
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [navigate, playChime, words.length]);
+  }, [navigate, words.length]);
 
   function handleTouchStart(event: TouchEvent<HTMLElement>) {
     const touch = event.changedTouches[0];
@@ -62,7 +61,6 @@ export function WordSlideshow({ words }: Props) {
 
     event.preventDefault();
     const nextDirection = horizontalDistance > 0 ? "next" : "previous";
-    playChime();
     navigate(nextDirection);
   }
 

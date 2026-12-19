@@ -8,6 +8,7 @@ import {
   CheckIcon,
   CloseIcon,
 } from "@/components/icons";
+import { useSoundEffects } from "@/components/sound-effects";
 import { tileColor } from "@/lib/colors";
 import type { PublicQuestion, SubmittedAnswer } from "@/lib/practice-engine";
 import type { PracticeAnswerResult, PracticeView } from "@/lib/practice";
@@ -41,6 +42,7 @@ async function postJson<T>(url: string, body?: unknown): Promise<T> {
 }
 
 export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
+  const { prepareSound, playSound } = useSoundEffects();
   const [view, setView] = useState(initialView);
   const [phase, setPhase] = useState<Phase>(
     initialView.session.status === "active" && initialView.current ? "question" : "summary",
@@ -91,6 +93,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
   async function submit(skip = false) {
     if (!question || saving || phase !== "question") return;
     if (!skip && !answer) return;
+    prepareSound();
     setSaving(true);
     setError("");
     try {
@@ -98,6 +101,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
         `/api/practice/sessions/${sessionId}/answers`,
         skip ? { question_id: question.id, skip: true } : { question_id: question.id, answer },
       );
+      playSound(response.result.outcome);
       setResult(response.result);
       setNextView(response);
       setPhase("feedback");
@@ -114,6 +118,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
 
   function advance() {
     if (!nextView) return;
+    if (nextView.session.status === "completed") playSound("complete");
     setView(nextView);
     setNextView(null);
     setResult(null);
@@ -122,10 +127,12 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
   }
 
   async function finish(action: "complete" | "abandon") {
+    if (action === "complete") prepareSound();
     setSaving(true);
     setError("");
     try {
       const finished = await postJson<PracticeView>(`/api/practice/sessions/${sessionId}/finish`, { action });
+      if (finished.session.status === "completed") playSound("complete");
       setView(finished);
       setConfirmExit(false);
       setPhase("summary");

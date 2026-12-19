@@ -28,6 +28,10 @@ The dashboard shows the total number of due words. Review rounds contain up to
 10 cards; start another round to review the remainder. If a card has already
 been reviewed in another tab, reload the deck instead of submitting it again.
 
+The speaker toggle controls sound cues for slideshow turns, revealed cards,
+saved words, practice answers, and session completion. Routine navigation
+and answer selection are silent.
+
 ## Practice
 
 `/practice` runs short rounds of up to 10 questions built from your saved words:

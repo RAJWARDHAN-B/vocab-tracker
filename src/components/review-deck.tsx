@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckIcon, CloseIcon } from "@/components/icons";
+import { useSoundEffects } from "@/components/sound-effects";
 import { tileColor } from "@/lib/colors";
 
 type ReviewWord = {
@@ -20,6 +21,7 @@ type ReviewWord = {
 };
 
 export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount: number }) {
+  const { prepareSound, playSound } = useSoundEffects();
   const [remainingWords, setRemainingWords] = useState(words);
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +31,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
 
   async function review(outcome: "again" | "got_it") {
     if (!current) return;
+    prepareSound();
     setSaving(true);
     setError("");
     try {
@@ -40,6 +43,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
       const result = (await response.json()) as { error?: string };
       if (response.status === 409) setStale(true);
       if (!response.ok) throw new Error(result.error ?? "Review could not be saved.");
+      playSound(outcome === "got_it" ? "correct" : "saved");
       setRemainingWords((items) => items.slice(1));
       setRevealed(false);
     } catch (saveError) {
@@ -85,7 +89,10 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
           {current.tag && <span className="word-tag">{current.tag}</span>}
           <h2 className="review-word">{current.word}</h2>
           {!revealed && (
-            <button className="button button-light reveal-button" onClick={() => setRevealed(true)}>
+            <button className="button button-light reveal-button" onClick={() => {
+              playSound("reveal");
+              setRevealed(true);
+            }}>
               Tap to reveal
             </button>
           )}

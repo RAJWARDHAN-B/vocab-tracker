@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/components/icons";
+import { useSoundEffects } from "@/components/sound-effects";
 import type { GreQuestionView } from "@/lib/gre";
 import { GRE_LABELS, validGreAnswers } from "@/lib/gre-validation";
 
 export function GrePlayer({ initialView }: { initialView: GreQuestionView }) {
+  const { prepareSound, playSound } = useSoundEffects();
   const [view, setView] = useState(initialView);
   const [answers, setAnswers] = useState<string[][]>(() =>
     initialView.result?.answers ?? initialView.question.options.map(() => []),
@@ -30,6 +32,7 @@ export function GrePlayer({ initialView }: { initialView: GreQuestionView }) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || result || !validGreAnswers(question, answers)) return;
+    prepareSound();
     setBusy(true);
     setError("");
     try {
@@ -43,6 +46,7 @@ export function GrePlayer({ initialView }: { initialView: GreQuestionView }) {
         throw new Error(failure.error ?? "Your answer could not be saved.");
       }
       const saved: GreQuestionView = await response.json();
+      if (saved.result) playSound(saved.result.correct ? "correct" : "incorrect");
       setAnswers(saved.result?.answers ?? answers);
       setView(saved);
     } catch (failure) {

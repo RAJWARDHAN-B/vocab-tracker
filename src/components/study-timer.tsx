@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSoundEffects } from "@/components/sound-effects";
 import { studyElapsedMs } from "@/lib/time";
 
 type StudySession = {
@@ -18,6 +19,7 @@ type TimerState = {
 };
 
 export function StudyTimer() {
+  const { prepareSound, playSound } = useSoundEffects();
   const [state, setState] = useState<TimerState | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -67,6 +69,7 @@ export function StudyTimer() {
 
   async function complete() {
     if (!session) return;
+    prepareSound();
     setError("");
     try {
       const response = await fetch("/api/study-session/complete", {
@@ -76,6 +79,7 @@ export function StudyTimer() {
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Timer could not be completed.");
+      playSound("complete");
       await refresh();
     } catch (completeError) {
       setError(completeError instanceof Error ? completeError.message : "Timer could not be completed.");

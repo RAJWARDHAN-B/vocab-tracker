@@ -13,69 +13,95 @@ import {
 
 const SOUND_STORAGE_KEY = "fern-sounds-enabled";
 
+const CUES = {
+  turn: { notes: [392], duration: 0.1, gap: 0 },
+  reveal: { notes: [523, 784], duration: 0.15, gap: 0.06 },
+  correct: { notes: [659, 880, 1047], duration: 0.18, gap: 0.07 },
+  incorrect: { notes: [440, 330], duration: 0.17, gap: 0.09 },
+  skipped: { notes: [349], duration: 0.13, gap: 0 },
+  saved: { notes: [587, 587], duration: 0.12, gap: 0.09 },
+  complete: { notes: [523, 659, 784, 1047], duration: 0.22, gap: 0.085 },
+};
+
+type SoundCue = keyof typeof CUES;
+
 type SoundEffectsContextValue = {
   enabled: boolean;
   toggle: () => void;
-  playChime: () => void;
+  prepareSound: () => void;
+  playSound: (cue: SoundCue) => void;
 };
 
 const SoundEffectsContext = createContext<SoundEffectsContextValue | null>(null);
 
 export function SoundEffectsProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(false);
+  const enabledRef = useRef(false);
   const audioContext = useRef<AudioContext | null>(null);
 
   useEffect(() => {
-    setEnabled(window.localStorage.getItem(SOUND_STORAGE_KEY) !== "false");
+    enabledRef.current = window.localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
+    setEnabled(enabledRef.current);
   }, []);
 
-  const playChime = useCallback(() => {
-    if (!enabled || !window.AudioContext) return;
+  const prepareSound = useCallback(() => {
+    if (!enabledRef.current || !window.AudioContext) return;
+    // Resume during the gesture so feedback can play after a request finishes.
+    let context = audioContext.current;
+    if (!context) {
+      try {
+        context = new window.AudioContext();
+        audioContext.current = context;
+      } catch (error) {
+        console.warn("Could not initialize sound effects.", error);
+        return;
+      }
+    }
+    if (context.state !== "running") {
+      void context.resume().catch((error: unknown) => console.warn("Could not resume sound effects.", error));
+    }
+  }, []);
 
-    const context = audioContext.current ?? new window.AudioContext();
-    audioContext.current = context;
-    const startAt = context.currentTime;
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0.035, startAt);
-    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.28);
-    gain.connect(context.destination);
+  const playSound = useCallback((cue: SoundCue) => {
+    if (!enabledRef.current) return;
+    prepareSound();
+    const context = audioContext.current;
+    if (!context) return;
 
-    [880, 1174].forEach((frequency, index) => {
+    const { notes, duration, gap } = CUES[cue];
+    const start = context.currentTime;
+    for (const [index, frequency] of notes.entries()) {
+      const noteStart = start + index * gap;
+      const noteEnd = noteStart + duration;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.035, noteStart + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteEnd);
+      gain.connect(context.destination);
+
       const oscillator = context.createOscillator();
-      const noteStart = startAt + index * 0.045;
       oscillator.type = "sine";
       oscillator.frequency.setValueAtTime(frequency, noteStart);
       oscillator.connect(gain);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      };
       oscillator.start(noteStart);
-      oscillator.stop(startAt + 0.28);
-    });
-  }, [enabled]);
-
-  useEffect(() => {
-    function handleClick(event: MouseEvent) {
-      if (!(event.target instanceof Element)) return;
-      if (
-        event.target.closest(
-          'a[href], button:not(:disabled), input[type="button"]:not(:disabled), input[type="submit"]:not(:disabled)',
-        )
-      ) {
-        playChime();
-      }
+      oscillator.stop(noteEnd);
     }
-
-    document.addEventListener("click", handleClick, true);
-    return () => document.removeEventListener("click", handleClick, true);
-  }, [playChime]);
+  }, [prepareSound]);
 
   const toggle = useCallback(() => {
-    const nextEnabled = !enabled;
+    const nextEnabled = !enabledRef.current;
     window.localStorage.setItem(SOUND_STORAGE_KEY, String(nextEnabled));
+    enabledRef.current = nextEnabled;
     setEnabled(nextEnabled);
-  }, [enabled]);
+  }, []);
 
   const value = useMemo(
-    () => ({ enabled, toggle, playChime }),
-    [enabled, toggle, playChime],
+    () => ({ enabled, toggle, prepareSound, playSound }),
+    [enabled, toggle, prepareSound, playSound],
   );
 
   return (
