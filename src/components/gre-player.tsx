@@ -123,7 +123,7 @@ export function GrePlayer({ initialView }: { initialView: GreQuestionView }) {
           {error && <p className="practice-error" role="alert">{error} <a href={`/gre/${question.id}`}>Reload saved question</a></p>}
           {!result && <div className="gre-submit">
             <p>{isSe ? "Both answers must be correct." : "No partial credit."} Your first submission is final.</p>
-            <button className="button button-light button-lg" disabled={busy || !validGreAnswers(question, answers)} type="submit">{busy ? "Saving..." : "Check answer"}</button>
+            <button className="button button-light" disabled={busy || !validGreAnswers(question, answers)} type="submit">{busy ? "Saving..." : "Check answer"}</button>
           </div>}
         </form>
         {result && (

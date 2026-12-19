@@ -113,9 +113,9 @@ export function PracticeSetup() {
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className="button-row">
         {activeId ? (
-          <Link className="button button-primary button-lg" href={`/practice/${activeId}`}>Resume that round</Link>
+          <Link className="button button-primary" href={`/practice/${activeId}`}>Resume that round</Link>
         ) : (
-          <button className="button button-primary button-lg" disabled={starting || loading || planned === 0} onClick={start}>
+          <button className="button button-primary" disabled={starting || loading || planned === 0} onClick={start}>
             {starting ? "Starting…" : "Start round"}
           </button>
         )}

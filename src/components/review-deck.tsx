@@ -89,7 +89,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
           {current.tag && <span className="word-tag">{current.tag}</span>}
           <h2 className="review-word">{current.word}</h2>
           {!revealed && (
-            <button className="button button-light reveal-button" onClick={() => {
+            <button className="button button-light" onClick={() => {
               playSound("reveal");
               setRevealed(true);
             }}>

@@ -289,7 +289,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
           <button className="button button-ghost" disabled={saving} onClick={() => void submit(true)} type="button">
             Skip
           </button>
-          <button className="button button-light button-lg" disabled={!answer || saving} onClick={() => void submit()} type="button">
+          <button className="button button-light" disabled={!answer || saving} onClick={() => void submit()} type="button">
             {saving ? "Checking…" : "Check"}
           </button>
         </footer>
@@ -315,7 +315,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
             {result.feedback.tag && <em> ({result.feedback.tag})</em>} — {result.feedback.meaning}
           </p>
           {result.feedback.sentence && <p className="feedback-detail">“{result.feedback.sentence}”</p>}
-          <button className="button button-lg feedback-continue" onClick={advance} ref={continueRef} type="button">
+          <button className="button button-light feedback-continue" onClick={advance} ref={continueRef} type="button">
             {nextView?.current ? "Continue" : "See results"} <ArrowRightIcon size={20} />
           </button>
         </div>
@@ -497,7 +497,7 @@ function PracticeSummary({ view }: { view: PracticeView }) {
           {summary.unanswered > 0 && <div><dt>Unanswered</dt><dd>{summary.unanswered}</dd></div>}
         </dl>
         <div className="button-row center">
-          <Link className="button button-light button-lg" href="/practice">Play again</Link>
+          <Link className="button button-light" href="/practice">Play again</Link>
           <Link className="button button-ghost" href="/">Back home</Link>
         </div>
       </div>
