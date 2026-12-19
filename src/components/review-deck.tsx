@@ -16,13 +16,15 @@ type ReviewWord = {
   inASentence: string;
   imageUrl: string | null;
   imageCaption: string | null;
+  nextReviewAt: string;
 };
 
-export function ReviewDeck({ words }: { words: ReviewWord[] }) {
+export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount: number }) {
   const [remainingWords, setRemainingWords] = useState(words);
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [stale, setStale] = useState(false);
   const current = remainingWords[0];
 
   async function review(outcome: "again" | "got_it") {
@@ -33,9 +35,10 @@ export function ReviewDeck({ words }: { words: ReviewWord[] }) {
       const response = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word_id: current.id, outcome }),
+        body: JSON.stringify({ word_id: current.id, outcome, next_review_at: current.nextReviewAt }),
       });
       const result = (await response.json()) as { error?: string };
+      if (response.status === 409) setStale(true);
       if (!response.ok) throw new Error(result.error ?? "Review could not be saved.");
       setRemainingWords((items) => items.slice(1));
       setRevealed(false);
@@ -50,11 +53,16 @@ export function ReviewDeck({ words }: { words: ReviewWord[] }) {
     return (
       <div className="card empty-state celebrate">
         <span className="empty-icon">{words.length ? "🎉" : "🌿"}</span>
-        <h2>{words.length ? "All done for now!" : "You're all caught up."}</h2>
+        <h2>{words.length && dueCount > words.length ? "Round complete!" : words.length ? "All done for now!" : "You're all caught up."}</h2>
         <p className="muted">
-          {words.length ? "Your reviews were saved." : "There are no words due for review. Check back later."}
+          {words.length && dueCount > words.length
+            ? `${dueCount - words.length} more word${dueCount - words.length === 1 ? " was" : "s were"} due when this round started.`
+            : words.length ? "Your reviews were saved." : "There are no words due for review. Check back later."}
         </p>
         <div className="button-row center">
+          {words.length > 0 && dueCount > words.length && (
+            <a className="button button-primary" href="/review">Review more words</a>
+          )}
           <Link className="button button-primary" href="/practice">Play a practice round</Link>
           <Link className="button button-secondary" href="/">Back to words</Link>
         </div>
@@ -98,12 +106,13 @@ export function ReviewDeck({ words }: { words: ReviewWord[] }) {
         )}
       </article>
       {error && <p className="error-message" role="alert">{error}</p>}
+      {stale && <a className="button button-secondary" href="/review">Reload reviews</a>}
       {revealed && (
         <div className="review-actions">
-          <button className="button button-again" disabled={saving} onClick={() => review("again")}>
+          <button className="button button-again" disabled={saving || stale} onClick={() => review("again")}>
             <CloseIcon size={20} /> Again <span>Review in 1 day</span>
           </button>
-          <button className="button button-success" disabled={saving} onClick={() => review("got_it")}>
+          <button className="button button-success" disabled={saving || stale} onClick={() => review("got_it")}>
             <CheckIcon size={20} /> Got it <span>Schedule next review</span>
           </button>
         </div>

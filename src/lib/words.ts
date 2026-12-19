@@ -194,5 +194,13 @@ export async function listDueWords(now = new Date()) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [due[index], due[swapIndex]] = [due[swapIndex], due[index]];
   }
+
   return due.slice(0, 10);
+}
+
+export async function countDueWords(now = new Date()) {
+  await enableForeignKeys();
+  const [result] = await db.select({ total: count() }).from(words)
+    .where(lte(words.nextReviewAt, now.toISOString()));
+  return result.total;
 }

@@ -4,19 +4,19 @@ import { ArrowLeftIcon } from "@/components/icons";
 import { Topbar } from "@/components/topbar";
 import { WordForm } from "@/components/word-form";
 import { isOwnerSignedIn } from "@/lib/auth";
-import { getWord, listDueWords } from "@/lib/words";
+import { countDueWords, getWord } from "@/lib/words";
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function EditWordPage({ params }: Props) {
   if (!(await isOwnerSignedIn())) redirect("/login");
   const { id } = await params;
-  const [word, dueWords] = await Promise.all([getWord(id), listDueWords()]);
+  const [word, dueCount] = await Promise.all([getWord(id), countDueWords()]);
   if (!word) notFound();
 
   return (
     <main className="app-shell">
-      <Topbar active="words" dueCount={dueWords.length} />
+      <Topbar active="words" dueCount={dueCount} />
       <div className="narrow-content">
         <Link className="back-link" href={`/words/${word.id}`}><ArrowLeftIcon size={18} /> Back to word</Link>
         <div className="page-heading">

@@ -5,14 +5,14 @@ import { AbandonPracticeButton, PracticeSetup } from "@/components/practice-setu
 import { Topbar } from "@/components/topbar";
 import { isOwnerSignedIn } from "@/lib/auth";
 import { getActivePracticeSession } from "@/lib/practice";
-import { listDueWords } from "@/lib/words";
+import { countDueWords } from "@/lib/words";
 
 export default async function PracticePage() {
   if (!(await isOwnerSignedIn())) redirect("/login");
-  const [active, dueWords] = await Promise.all([getActivePracticeSession(), listDueWords()]);
+  const [active, dueCount] = await Promise.all([getActivePracticeSession(), countDueWords()]);
   return (
     <main className="app-shell">
-      <Topbar active="practice" dueCount={dueWords.length} />
+      <Topbar active="practice" dueCount={dueCount} />
       <div className="practice-setup">
         <div className="page-heading center">
           <span className="hero-badge"><BoltIcon size={34} /></span>

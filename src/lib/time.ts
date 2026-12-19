@@ -2,6 +2,10 @@ export const REVIEW_TIME_ZONE =
   process.env.REVIEW_TIME_ZONE ?? "Asia/Kolkata";
 export const STUDY_GOAL_MS = 5 * 60 * 1000;
 
+export function studyElapsedMs(startedAt: string, serverNow: string, observedAt: number, now: number) {
+  return Math.max(0, new Date(serverNow).getTime() - new Date(startedAt).getTime() + Math.max(0, now - observedAt));
+}
+
 export function localDateKey(date: Date, timeZone = REVIEW_TIME_ZONE) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,

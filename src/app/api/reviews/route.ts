@@ -6,6 +6,7 @@ import { recordReview } from "@/lib/reviews";
 const reviewSchema = z.object({
   word_id: z.string().uuid(),
   outcome: z.enum(["again", "got_it"]),
+  next_review_at: z.iso.datetime().optional(),
 });
 
 export async function POST(request: Request) {
@@ -26,8 +27,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A valid word and review outcome are required." }, { status: 400 });
   }
   try {
-    const saved = await recordReview(parsed.data.word_id, parsed.data.outcome);
-    if (!saved) return NextResponse.json({ error: "Word not found." }, { status: 404 });
+    const saved = await recordReview(parsed.data.word_id, parsed.data.outcome, parsed.data.next_review_at);
+    if (saved === "missing") return NextResponse.json({ error: "Word not found." }, { status: 404 });
+    if (saved === "stale") {
+      return NextResponse.json({ error: "This word is no longer due. Reload your reviews to continue." }, { status: 409 });
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Review save failed.", error);

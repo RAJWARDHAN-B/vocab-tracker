@@ -4,7 +4,8 @@ A private vocabulary garden for collecting words and revising them every day.
 
 ## Run locally
 
-1. Install Node.js 20.9 or newer, then run `npm install`.
+1. Install Node.js 20.19 or newer in the 20.x line, or Node.js 22.12 or newer,
+   then run `npm install`.
 2. Copy `.env.example` to `.env.local`.
 3. Set a unique `OWNER_USERNAME`, `OWNER_PASSWORD`, and an `AUTH_SECRET` with at
    least 32 random characters. Keep `ASSISTANT_API_KEY` separate from the owner
@@ -20,6 +21,12 @@ The default database is a local SQLite-compatible libSQL file at
 `data/vocab.db`. To use Turso, set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`
 to server-side credentials before running the migration. Do not commit
 `.env.local`.
+
+## Reviews
+
+The dashboard shows the total number of due words. Review rounds contain up to
+10 cards; start another round to review the remainder. If a card has already
+been reviewed in another tab, reload the deck instead of submitting it again.
 
 ## Practice
 
@@ -124,7 +131,7 @@ not automatically load dotenv files. With the target URL/token exported:
 npm run db:migrate
 ```
 
-Or, to explicitly load your configured dotenv file (Node 20.9+):
+Or, to explicitly load your configured dotenv file (Node 20.19+ or 22.12+):
 
 ```sh
 node --env-file=.env.local --import tsx src/db/migrate.ts

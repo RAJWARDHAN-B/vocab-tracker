@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Topbar } from "@/components/topbar";
 import { isOwnerSignedIn } from "@/lib/auth";
-import { getWord, listDueWords } from "@/lib/words";
+import { countDueWords, getWord } from "@/lib/words";
 import { REVIEW_TIME_ZONE } from "@/lib/time";
 
 type Props = { params: Promise<{ id: string }> };
@@ -11,7 +11,7 @@ type Props = { params: Promise<{ id: string }> };
 export default async function WordDetailPage({ params }: Props) {
   if (!(await isOwnerSignedIn())) redirect("/login");
   const { id } = await params;
-  const [word, dueWords] = await Promise.all([getWord(id), listDueWords()]);
+  const [word, dueCount] = await Promise.all([getWord(id), countDueWords()]);
   if (!word) notFound();
 
   const nextReviewDate = new Date(word.nextReviewAt).toLocaleDateString("en-IN", {
@@ -23,7 +23,7 @@ export default async function WordDetailPage({ params }: Props) {
 
   return (
     <main className="app-shell">
-      <Topbar active="words" dueCount={dueWords.length} />
+      <Topbar active="words" dueCount={dueCount} />
       <div className="narrow-content">
         <Link className="back-link" href="/"><ArrowLeftIcon size={18} /> Back to words</Link>
         <section className="card word-detail">

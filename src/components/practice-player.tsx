@@ -157,12 +157,14 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const inField = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
+      if (confirmExit) return;
       if (phase === "feedback" && event.key === "Enter") {
+        if (target?.closest("button, a, input, textarea, select, [contenteditable='true'], [role='button']")) return;
         event.preventDefault();
         advance();
         return;
       }
-      if (phase !== "question" || !question || inField || confirmExit) return;
+      if (phase !== "question" || !question || inField) return;
       if (question.choices && /^[1-4]$/.test(event.key)) {
         const choice = question.choices[Number(event.key) - 1];
         if (choice) setSelected(choice.id);

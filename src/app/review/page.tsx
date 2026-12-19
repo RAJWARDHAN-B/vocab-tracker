@@ -3,16 +3,16 @@ import { ReviewDeck } from "@/components/review-deck";
 import { Topbar } from "@/components/topbar";
 import { isOwnerSignedIn } from "@/lib/auth";
 import { getReviewProgress } from "@/lib/reviews";
-import { listDueWords } from "@/lib/words";
+import { countDueWords, listDueWords } from "@/lib/words";
 
 export default async function ReviewPage() {
   if (!(await isOwnerSignedIn())) redirect("/login");
-  const [dueWords, progress] = await Promise.all([listDueWords(), getReviewProgress()]);
+  const [dueWords, dueCount, progress] = await Promise.all([listDueWords(), countDueWords(), getReviewProgress()]);
   return (
     <main className="app-shell">
       <Topbar
         active="review"
-        dueCount={dueWords.length}
+        dueCount={dueCount}
         reviewedToday={progress.reviewedToday}
       />
       <div className="review-content">
@@ -21,7 +21,7 @@ export default async function ReviewPage() {
           <h1>Review your words</h1>
           <p className="muted">Recall each word, then flip the card to check.</p>
         </div>
-        <ReviewDeck words={dueWords} />
+        <ReviewDeck words={dueWords} dueCount={dueCount} />
       </div>
     </main>
   );

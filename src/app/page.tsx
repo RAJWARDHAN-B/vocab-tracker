@@ -9,7 +9,7 @@ import { getActivePracticeSession, getPracticeStats } from "@/lib/practice";
 import { getReviewProgress } from "@/lib/reviews";
 import { REVIEW_TIME_ZONE } from "@/lib/time";
 import { WORD_TAGS, type WordTag } from "@/lib/validation";
-import { listDueWords, listWords } from "@/lib/words";
+import { countDueWords, listWords } from "@/lib/words";
 
 type Props = { searchParams: Promise<{ q?: string; tag?: string }> };
 
@@ -28,9 +28,9 @@ export default async function HomePage({ searchParams }: Props) {
   const activeTag = (WORD_TAGS as readonly string[]).includes(rawTag)
     ? (rawTag as WordTag)
     : undefined;
-  const [words, dueWords, progress, practice, activePractice] = await Promise.all([
+  const [words, dueCount, progress, practice, activePractice] = await Promise.all([
     listWords(q, activeTag),
-    listDueWords(),
+    countDueWords(),
     getReviewProgress(),
     getPracticeStats(),
     getActivePracticeSession(),
@@ -46,7 +46,7 @@ export default async function HomePage({ searchParams }: Props) {
 
   return (
     <main className="app-shell">
-      <Topbar active="words" dueCount={dueWords.length} />
+      <Topbar active="words" dueCount={dueCount} />
 
       <section className="hero">
         <p className="eyebrow">{today}</p>
@@ -86,7 +86,7 @@ export default async function HomePage({ searchParams }: Props) {
           <span className="action-icon"><CardsIcon size={30} /></span>
           <span className="action-text">
             <strong>Review</strong>
-            <span>{dueWords.length ? `${dueWords.length} word${dueWords.length === 1 ? "" : "s"} due now` : "Nothing due — nice!"}</span>
+            <span>{dueCount ? `${dueCount} word${dueCount === 1 ? "" : "s"} due now` : "Nothing due — nice!"}</span>
           </span>
         </Link>
         <Link className="action-tile action-practice" href={activePractice ? `/practice/${activePractice.id}` : "/practice"}>

@@ -1,56 +1,51 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { db, enableForeignKeys } from "@/db/client";
+import { client, db, enableForeignKeys } from "@/db/client";
 import { reviews, words } from "@/db/schema";
 import { localDateKey, REVIEW_TIME_ZONE, reviewStreak } from "@/lib/time";
 
 export async function recordReview(
   wordId: string,
   outcome: "again" | "got_it",
+  expectedNextReviewAt?: string,
 ) {
   await enableForeignKeys();
-  const reviewedAt = new Date();
-  return db.transaction(async (tx) => {
-    const [word] = await tx
-      .select({
-        id: words.id,
-        reviewIntervalDays: words.reviewIntervalDays,
-      })
-      .from(words)
-      .where(eq(words.id, wordId))
-      .limit(1);
-    if (!word) return false;
+  const reviewedAt = new Date().toISOString();
+  const reviewId = randomUUID();
+  const interval = `CASE WHEN ? = 'again' THEN 1
+    WHEN review_interval_days < 3 THEN 3
+    WHEN review_interval_days < 7 THEN 7
+    WHEN review_interval_days < 14 THEN 14 ELSE 30 END`;
+  const save = () => client.batch([
+    {
+      sql: `INSERT INTO reviews (id, word_id, outcome, reviewed_at)
+        SELECT ?, id, ?, ? FROM words
+        WHERE id = ? AND next_review_at <= ?
+          AND (? IS NULL OR next_review_at = ?)`,
+      args: [reviewId, outcome, reviewedAt, wordId, reviewedAt, expectedNextReviewAt ?? null, expectedNextReviewAt ?? null],
+    },
+    {
+      sql: `UPDATE words SET review_interval_days = ${interval},
+        next_review_at = strftime('%Y-%m-%dT%H:%M:%fZ', ?, printf('+%d days', ${interval})),
+        updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM reviews WHERE id = ?)`,
+      args: [outcome, reviewedAt, outcome, reviewedAt, wordId, reviewId],
+    },
+  ], "write");
 
-    const intervalDays =
-      outcome === "again"
-        ? 1
-        : word.reviewIntervalDays < 3
-          ? 3
-          : word.reviewIntervalDays < 7
-            ? 7
-            : word.reviewIntervalDays < 14
-              ? 14
-              : 30;
-    const nextReviewAt = new Date(
-      reviewedAt.getTime() + intervalDays * 24 * 60 * 60 * 1000,
-    ).toISOString();
-
-    await tx.insert(reviews).values({
-      id: randomUUID(),
-      wordId,
-      outcome,
-      reviewedAt: reviewedAt.toISOString(),
-    });
-    await tx
-      .update(words)
-      .set({
-        reviewIntervalDays: intervalDays,
-        nextReviewAt,
-        updatedAt: reviewedAt.toISOString(),
-      })
-      .where(eq(words.id, wordId));
-    return true;
-  });
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const [inserted] = await save();
+      if (inserted.rowsAffected) return "saved" as const;
+      const [word] = await db.select({ id: words.id }).from(words).where(eq(words.id, wordId)).limit(1);
+      return word ? "stale" as const : "missing" as const;
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "SQLITE_BUSY") || attempt >= 4) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25 * 2 ** attempt));
+    }
+  }
 }
 
 export async function getReviewProgress(now = new Date()) {

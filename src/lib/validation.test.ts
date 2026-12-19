@@ -4,7 +4,7 @@ import {
   toWordInput,
   wordInputSchema,
 } from "@/lib/validation";
-import { localDateKey, reviewStreak } from "@/lib/time";
+import { localDateKey, reviewStreak, studyElapsedMs } from "@/lib/time";
 
 describe("word input", () => {
   it("keeps example and in_a_sentence independent", () => {
@@ -68,6 +68,14 @@ describe("word input", () => {
 });
 
 describe("daily progress time boundaries", () => {
+  it("measures study time from the server clock and monotonic elapsed time", () => {
+    const start = "2026-01-01T12:00:00.000Z";
+    const server = "2026-01-01T12:02:00.000Z";
+    expect(studyElapsedMs(start, server, 50_000, 65_000)).toBe(135_000);
+    expect(studyElapsedMs(start, server, 50_000, 49_000)).toBe(120_000);
+    expect(studyElapsedMs(server, start, 50_000, 50_000)).toBe(0);
+  });
+
   it("uses the configured IANA time zone for calendar days", () => {
     expect(localDateKey(new Date("2026-01-02T18:45:00.000Z"), "Asia/Kolkata"))
       .toBe("2026-01-03");

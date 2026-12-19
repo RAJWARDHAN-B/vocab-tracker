@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { studyElapsedMs } from "@/lib/time";
 
 type StudySession = {
   id: string;
@@ -12,6 +13,7 @@ type StudySession = {
 type TimerState = {
   goalMs: number;
   serverNow: string;
+  observedAt: number;
   session: StudySession | null;
 };
 
@@ -19,15 +21,16 @@ export function StudyTimer() {
   const [state, setState] = useState<TimerState | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
       const response = await fetch("/api/study-session", { cache: "no-store" });
-      const result = (await response.json()) as TimerState & { error?: string };
+      const result = (await response.json()) as Omit<TimerState, "observedAt"> & { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Timer status could not be loaded.");
-      setState(result);
-      setNow(Date.now());
+      const observedAt = performance.now();
+      setState({ ...result, observedAt });
+      setNow(observedAt);
       setError("");
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Timer status could not be loaded.");
@@ -38,7 +41,7 @@ export function StudyTimer() {
 
   useEffect(() => {
     void refresh();
-    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    const clock = window.setInterval(() => setNow(performance.now()), 1000);
     const dayRefresh = window.setInterval(() => void refresh(), 60_000);
     return () => {
       window.clearInterval(clock);
@@ -47,7 +50,7 @@ export function StudyTimer() {
   }, [refresh]);
 
   const session = state?.session ?? null;
-  const elapsed = session ? now - new Date(session.startedAt).getTime() : 0;
+  const elapsed = state && session ? studyElapsedMs(session.startedAt, state.serverNow, state.observedAt, now) : 0;
   const remaining = Math.max(0, (state?.goalMs ?? 300_000) - elapsed);
 
   async function start() {
@@ -80,8 +83,9 @@ export function StudyTimer() {
   }
 
   const done = Boolean(session?.completedAt);
-  const minutes = Math.floor(remaining / 60_000).toString().padStart(2, "0");
-  const seconds = Math.floor((remaining % 60_000) / 1000).toString().padStart(2, "0");
+  const remainingSeconds = Math.ceil(remaining / 1000);
+  const minutes = Math.floor(remainingSeconds / 60).toString().padStart(2, "0");
+  const seconds = (remainingSeconds % 60).toString().padStart(2, "0");
   const progress = done ? 100 : Math.min(100, (elapsed / (state?.goalMs ?? 300_000)) * 100);
 
   const radius = 52;
