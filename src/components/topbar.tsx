@@ -25,7 +25,7 @@ export function Topbar({ active, dueCount, reviewedToday }: TopbarProps) {
     <>
       <header className="topbar">
         <Link className="brand" href="/">
-          <span className="brand-badge"><FernMark size={20} /></span>
+          <FernMark className="brand-mark" size={32} />
           <span>Fern</span>
         </Link>
         <nav aria-label="Primary" className="topbar-nav">

@@ -22,7 +22,7 @@ export default async function LoginPage() {
         ))}
       </div>
       <div className="login-brand">
-        <span className="brand-badge large"><FernMark size={34} /></span>
+        <FernMark className="brand-mark" size={44} />
         <span>Fern</span>
       </div>
       <section className="card login-panel">
