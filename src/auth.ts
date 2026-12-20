@@ -25,6 +25,7 @@ function validOwnerLogin(username: string, password: string) {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   providers: [
     Credentials({
       credentials: {
