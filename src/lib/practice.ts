@@ -5,6 +5,7 @@ import {
   practiceAttempts,
   practiceQuestions,
   practiceSessions,
+  dailyPracticeQuestions,
   words,
 } from "@/db/schema";
 import {
@@ -386,7 +387,7 @@ export async function replacePracticeQuestion(sessionId: string, questionId: str
 
 export async function getPracticeStats(now = new Date()) {
   await enableForeignKeys();
-  const [sessions, attempts] = await Promise.all([
+  const [sessions, regularAttempts, dailyAttempts] = await Promise.all([
     db
       .select({ status: practiceSessions.status })
       .from(practiceSessions)
@@ -394,7 +395,15 @@ export async function getPracticeStats(now = new Date()) {
     db
       .select({ outcome: practiceAttempts.outcome, answeredAt: practiceAttempts.answeredAt })
       .from(practiceAttempts),
+    db
+      .select({ outcome: dailyPracticeQuestions.outcome, answeredAt: dailyPracticeQuestions.answeredAt })
+      .from(dailyPracticeQuestions),
   ]);
+  const attempts = [
+    ...regularAttempts,
+    ...dailyAttempts.filter((attempt): attempt is { outcome: PracticeOutcome; answeredAt: string } =>
+      attempt.outcome !== null && attempt.answeredAt !== null),
+  ];
   const today = localDateKey(now, REVIEW_TIME_ZONE);
   const todays = attempts.filter(
     (a) => localDateKey(new Date(a.answeredAt), REVIEW_TIME_ZONE) === today,

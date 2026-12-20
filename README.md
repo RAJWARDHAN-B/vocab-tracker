@@ -27,6 +27,8 @@ to server-side credentials before running the migration. Do not commit
 The dashboard shows the total number of due words. Review rounds contain up to
 10 cards; start another round to review the remainder. If a card has already
 been reviewed in another tab, reload the deck instead of submitting it again.
+After revealing a card, **Got it** saves the review and schedules its next
+appearance.
 
 The speaker toggle controls sound cues for slideshow turns, revealed cards,
 saved words, practice answers, and session completion. Routine navigation
@@ -38,11 +40,22 @@ and answer selection are silent.
 meaning, word match, synonym, antonym, sentence completion, spelling with letter
 tiles, and picture choice (when at least four words have HTTPS images with
 captions). Practice is owner-only and separate from reviews: it does not change
-review schedules, streaks or the daily timer. Its tables come from migration
-`drizzle/0002_practice_sessions.sql`, so run `npm run db:migrate` against each
-database (including Turso) before deploying. The owner-session routes live
-under `/api/practice/` (see IMPLEMENTATION.md); the assistant API key cannot
-access them.
+review schedules, streaks or the daily practice timer. These rounds are unlimited.
+
+The dashboard's **Start practice** opens a separate five-minute daily session.
+The timer runs while that page is visible and focused, pauses when you leave,
+and can be resumed on the same local day. A short heartbeat limits time counted
+after a lost connection to at most 10 seconds; reconnect to continue. Words
+added within the last 30 days are favored, with older and previously missed
+words mixed in. Incorrect answers return later in the session when possible and
+are prioritized in future sessions until answered correctly. Practice answers
+do not change the review schedule or streak.
+
+Run `npm run db:migrate` against each database (including Turso) before
+deploying. Daily practice uses `drizzle/0004_nosy_angel.sql`; it does not migrate
+progress from the old standalone timer. The owner-session routes live under
+`/api/practice/` and `/api/daily-practice`; the assistant API key cannot access
+them.
 
 ## GRE Practice (SE and TC)
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckIcon, CloseIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
 import { useSoundEffects } from "@/components/sound-effects";
 import { tileColor } from "@/lib/colors";
 
@@ -29,7 +29,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
   const [stale, setStale] = useState(false);
   const current = remainingWords[0];
 
-  async function review(outcome: "again" | "got_it") {
+  async function review() {
     if (!current) return;
     prepareSound();
     setSaving(true);
@@ -38,12 +38,12 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
       const response = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word_id: current.id, outcome, next_review_at: current.nextReviewAt }),
+        body: JSON.stringify({ word_id: current.id, outcome: "got_it", next_review_at: current.nextReviewAt }),
       });
       const result = (await response.json()) as { error?: string };
       if (response.status === 409) setStale(true);
       if (!response.ok) throw new Error(result.error ?? "Review could not be saved.");
-      playSound(outcome === "got_it" ? "correct" : "saved");
+      playSound("correct");
       setRemainingWords((items) => items.slice(1));
       setRevealed(false);
     } catch (saveError) {
@@ -108,7 +108,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
               <section><h3>Synonyms</h3><p>{current.synonyms.length ? current.synonyms.join(", ") : "—"}</p></section>
               <section><h3>Antonyms</h3><p>{current.antonyms.length ? current.antonyms.join(", ") : "—"}</p></section>
             </div>
-            {current.imageUrl && <ReviewImage src={current.imageUrl} caption={current.imageCaption} />}
+            {current.imageUrl && <ReviewImage key={current.id} src={current.imageUrl} caption={current.imageCaption} />}
           </div>
         )}
       </article>
@@ -116,11 +116,8 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
       {stale && <a className="button button-secondary" href="/review">Reload reviews</a>}
       {revealed && (
         <div className="review-actions">
-          <button className="button button-again" disabled={saving || stale} onClick={() => review("again")}>
-            <CloseIcon size={20} /> Again <span>Review in 1 day</span>
-          </button>
-          <button className="button button-success" disabled={saving || stale} onClick={() => review("got_it")}>
-            <CheckIcon size={20} /> Got it <span>Schedule next review</span>
+          <button className="button button-success" disabled={saving || stale} onClick={review}>
+            <CheckIcon size={20} /> Got it
           </button>
         </div>
       )}
@@ -131,7 +128,7 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
 function ReviewImage({ src, caption }: { src: string; caption: string | null }) {
   const [failed, setFailed] = useState(false);
   return (
-    <figure className="word-image">
+    <figure className={`word-image${caption ? " has-caption" : ""}`}>
       {failed ? (
         <div className="image-fallback">Image unavailable</div>
       ) : (

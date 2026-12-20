@@ -138,6 +138,37 @@ export const practiceAttempts = sqliteTable(
   ],
 );
 
+export const dailyPracticeSessions = sqliteTable(
+  "daily_practice_sessions",
+  {
+    id: text("id").primaryKey(),
+    localDay: text("local_day").notNull(),
+    elapsedMs: integer("elapsed_ms").notNull().default(0),
+    activeAt: text("active_at"),
+    startedAt: text("started_at").notNull(),
+    completedAt: text("completed_at"),
+  },
+  (table) => [uniqueIndex("daily_practice_sessions_local_day_unique").on(table.localDay)],
+);
+
+export const dailyPracticeQuestions = sqliteTable(
+  "daily_practice_questions",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull().references(() => dailyPracticeSessions.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    wordId: text("word_id").references(() => words.id, { onDelete: "set null" }),
+    snapshot: text("snapshot", { mode: "json" }).$type<unknown>().notNull(),
+    submittedAnswer: text("submitted_answer"),
+    outcome: text("outcome", { enum: PRACTICE_OUTCOMES }),
+    answeredAt: text("answered_at"),
+  },
+  (table) => [
+    uniqueIndex("daily_practice_questions_session_position_unique").on(table.sessionId, table.position),
+    index("daily_practice_questions_word_idx").on(table.wordId),
+  ],
+);
+
 export const greQuestions = sqliteTable(
   "gre_questions",
   {
