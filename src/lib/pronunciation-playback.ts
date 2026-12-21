@@ -1,3 +1,5 @@
+import type { PronunciationRecording } from "@/lib/pronunciation";
+
 type Playback = { owner: symbol; audio?: HTMLAudioElement };
 let playback: Playback | null = null;
 
@@ -8,7 +10,13 @@ export function stopPronunciation(owner?: symbol) {
   playback = null;
 }
 
-export function playPronunciation(owner: symbol, word: string, audio: string | undefined, onError: (message: string) => void) {
+export function playPronunciation(
+  owner: symbol,
+  word: string,
+  recordings: PronunciationRecording[],
+  onError: (message: string) => void,
+  onPlayback: (recording: PronunciationRecording | null, failedRecordings: boolean) => void,
+) {
   stopPronunciation();
   const current: Playback = { owner };
   playback = current;
@@ -18,19 +26,54 @@ export function playPronunciation(owner: symbol, word: string, audio: string | u
       onError(message);
     }
   };
-  if (audio) {
-    const player = new Audio(audio);
-    current.audio = player;
-    player.onerror = () => fail("Audio could not be played. Try again.");
-    player.onended = () => { if (playback === current) playback = null; };
-    void player.play().catch(() => fail("Playback was blocked. Tap Listen to try again."));
-  } else if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+  function playDeviceVoice() {
+    if (playback !== current) return;
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      fail("Pronunciation is unavailable on this device.");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(word);
-    utterance.lang = "en";
+    const voices = window.speechSynthesis.getVoices();
+    const english = voices.filter((voice) => /^en(?:[-_]|$)/i.test(voice.lang));
+    const voice = ["en-us", "en-gb", "en-au"]
+      .map((language) => english.find((item) => item.lang.toLowerCase().replace("_", "-") === language))
+      .find((item) => item !== undefined) ?? english[0];
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang ?? "en-US";
     utterance.onerror = () => fail("Device voice could not be played. Try again.");
     utterance.onend = () => { if (playback === current) playback = null; };
     window.speechSynthesis.speak(utterance);
-  } else {
-    fail("Pronunciation is unavailable on this device.");
+    onPlayback(null, recordings.length > 0);
   }
+
+  function tryRecording(index: number) {
+    if (playback !== current) return;
+    const recording = recordings[index];
+    if (!recording) {
+      current.audio = undefined;
+      playDeviceVoice();
+      return;
+    }
+    const player = new Audio(recording.audio);
+    current.audio = player;
+    const next = () => {
+      if (playback !== current || current.audio !== player) return;
+      current.audio = undefined;
+      player.pause();
+      tryRecording(index + 1);
+    };
+    player.onerror = next;
+    player.onended = () => { if (playback === current && current.audio === player) playback = null; };
+    void player.play().then(() => {
+      if (playback === current && current.audio === player) onPlayback(recording, index > 0);
+    }).catch((error: unknown) => {
+      if (playback !== current || current.audio !== player) return;
+      if (error instanceof Error && error.name === "NotAllowedError") {
+        fail("Playback was blocked. Tap Listen to try again.");
+      } else {
+        next();
+      }
+    });
+  }
+  tryRecording(0);
 }

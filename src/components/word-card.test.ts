@@ -38,13 +38,13 @@ describe("shared word card", () => {
     expect(html).not.toContain("Next review:");
     expect(html).toContain('aria-label="Listen to lucid"');
     expect(html).toMatch(/class="word-slideshow-word"><h2>lucid<\/h2><div class="pronunciation pronunciation-compact"/);
-    expect(html).toContain('aria-expanded="false"');
   });
 
   it("keeps answers and images hidden before review reveal", () => {
     const html = renderToStaticMarkup(createElement(PronunciationProvider, null, createElement(ReviewDeck, { words: [word], dueCount: 1 })));
 
     expect(html).toContain("Tap to reveal");
+    expect(html).toMatch(/class="review-word-row"><h2 class="review-word">lucid<\/h2><div class="pronunciation pronunciation-compact"/);
     expect(html).not.toContain(word.meaning);
     expect(html).not.toContain(word.imageUrl);
   });

@@ -1,11 +1,15 @@
 import { z } from "zod";
 
-export type Pronunciation = {
-  phonetic?: string;
-  audio?: string;
+export type PronunciationRecording = {
+  audio: string;
   sourceUrl?: string;
   licenseName?: string;
   licenseUrl?: string;
+};
+
+export type Pronunciation = {
+  phonetic?: string;
+  recordings?: PronunciationRecording[];
   phoneticSourceUrl?: string;
   phoneticLicenseName?: string;
   phoneticLicenseUrl?: string;
@@ -36,6 +40,14 @@ function httpsUrl(value: unknown): string | undefined {
   }
 }
 
+function accentPriority(url: string): number {
+  const filename = new URL(url).pathname.split("/").pop()?.toLowerCase() ?? "";
+  if (/[-_]us(?:[-_.]|$)/.test(filename)) return 0;
+  if (/[-_](?:uk|gb)(?:[-_.]|$)/.test(filename)) return 1;
+  if (/[-_](?:au|aus)(?:[-_.]|$)/.test(filename)) return 2;
+  return 3;
+}
+
 export async function lookupPronunciation(word: string): Promise<Pronunciation> {
   const key = word.trim().toLocaleLowerCase("en");
   if (!key) throw new Error("A word is required for pronunciation.");
@@ -59,15 +71,26 @@ export async function lookupPronunciation(word: string): Promise<Pronunciation> 
     if (!parsed.success) throw new Error("Pronunciation lookup returned an unexpected response.");
     const entries = parsed.data;
     const phonetics = entries.flatMap((entry) => (entry.phonetics ?? []).map((item) => ({ item, entry })));
-    const recording = phonetics.find(({ item }) => httpsUrl(item.audio));
-    const transcription = (recording?.item.text && recording) || phonetics.find(({ item }) => item.text);
+    const recorded = phonetics.flatMap(({ item, entry }) => {
+      const audio = httpsUrl(item.audio);
+      return audio ? [{ item, entry, audio }] : [];
+    }).sort((a, b) => accentPriority(a.audio) - accentPriority(b.audio));
+    const seen = new Set<string>();
+    const recordings = recorded.flatMap(({ item, audio }) => {
+      if (seen.has(audio)) return [];
+      seen.add(audio);
+      return [{
+        audio,
+        sourceUrl: httpsUrl(item.sourceUrl),
+        licenseName: item.license?.name,
+        licenseUrl: httpsUrl(item.license?.url),
+      }];
+    });
+    const transcription = (recorded[0]?.item.text && recorded[0]) || phonetics.find(({ item }) => item.text);
     const transcriptionEntry = transcription?.entry ?? entries.find((entry) => entry.phonetic);
     return {
       phonetic: transcription?.item.text || transcriptionEntry?.phonetic,
-      audio: httpsUrl(recording?.item.audio),
-      sourceUrl: httpsUrl(recording?.item.sourceUrl),
-      licenseName: recording?.item.license?.name,
-      licenseUrl: httpsUrl(recording?.item.license?.url),
+      recordings,
       phoneticSourceUrl: httpsUrl(transcriptionEntry?.sourceUrls?.[0]),
       phoneticLicenseName: transcriptionEntry?.license?.name,
       phoneticLicenseUrl: httpsUrl(transcriptionEntry?.license?.url),

@@ -81,8 +81,10 @@ export function ReviewDeck({ words, dueCount }: { words: WordRow[]; dueCount: nu
         <article className={`flash-card tile-${color}`}>
           <div className="flash-front">
             {current.tag && <span className="word-tag">{current.tag}</span>}
-            <h2 className="review-word">{current.word}</h2>
-            <PronunciationControl key={current.id} word={current.word} autoPlay />
+            <div className="review-word-row">
+              <h2 className="review-word">{current.word}</h2>
+              <PronunciationControl key={current.id} word={current.word} autoPlay compact />
+            </div>
             <button className="button button-light" onClick={() => {
               playSound("reveal");
               setRevealed(true);

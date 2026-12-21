@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { lookupPronunciation, type Pronunciation } from "@/lib/pronunciation";
+import { lookupPronunciation, type Pronunciation, type PronunciationRecording } from "@/lib/pronunciation";
 import { playPronunciation, stopPronunciation } from "@/lib/pronunciation-playback";
 import { SoundOnIcon } from "@/components/icons";
 
@@ -61,7 +61,9 @@ export function PronunciationControl({ word, autoPlay = false, compact = false }
   const { autoplay, ready } = usePronunciationSettings();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [playbackError, setPlaybackError] = useState("");
+  const [played, setPlayed] = useState<{ recording: PronunciationRecording | null; failedRecordings: boolean } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsDismissed, setDetailsDismissed] = useState(false);
   const owner = useRef(Symbol("pronunciation"));
   const container = useRef<HTMLDivElement>(null);
   const detailsId = useId();
@@ -77,16 +79,18 @@ export function PronunciationControl({ word, autoPlay = false, compact = false }
     return () => { active = false; };
   }, [word]);
 
-  const reportPlaybackError = useCallback((message: string) => {
-    setPlaybackError(message);
-    if (compact) setDetailsOpen(true);
-  }, [compact]);
+  const reportPlaybackError = useCallback((message: string) => setPlaybackError(message), []);
+
+  const reportPlayback = useCallback((recording: PronunciationRecording | null, failedRecordings: boolean) => {
+    setPlayed({ recording, failedRecordings });
+  }, []);
 
   const play = useCallback(() => {
     if (!lookup) return;
     setPlaybackError("");
-    playPronunciation(owner.current, word, lookup.data.audio, reportPlaybackError);
-  }, [lookup, word, reportPlaybackError]);
+    setPlayed(null);
+    playPronunciation(owner.current, word, lookup.data.recordings ?? [], reportPlaybackError, reportPlayback);
+  }, [lookup, word, reportPlaybackError, reportPlayback]);
 
   useEffect(() => {
     if (!autoPlay || !ready || !autoplay || !lookup) return;
@@ -105,29 +109,43 @@ export function PronunciationControl({ word, autoPlay = false, compact = false }
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !container.current?.contains(event.target)) setDetailsOpen(false);
     }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setDetailsOpen(false);
-        container.current?.querySelector("button")?.focus();
-      }
-    }
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
     };
   }, [detailsOpen]);
 
+  useEffect(() => {
+    if (!compact) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setDetailsOpen(false);
+      setDetailsDismissed(true);
+      if (container.current?.contains(document.activeElement)) container.current.querySelector("button")?.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [compact]);
+
+  const recording = played ? played.recording : lookup?.data.recordings?.[0];
+  const status = playbackError || (played?.failedRecordings
+    ? played.recording ? "Preferred recording unavailable; using another recording." : "Recordings unavailable; using device voice."
+    : lookup?.error ? "Dictionary unavailable; using device voice." : "");
+  const descriptionIds = [lookup?.data.phonetic ? `${detailsId}-phonetic` : "", status ? `${detailsId}-status` : ""].filter(Boolean).join(" ");
   const details = (
     <>
-      {lookup && !lookup.data.audio && (
-        <span className="pronunciation-note">{lookup.error ? "Dictionary unavailable; using device voice." : "Using device voice; no recording found."}</span>
-      )}
-      {lookup?.data.sourceUrl && (
+      {lookup && !recording && (
         <span className="pronunciation-note">
-          <a href={lookup.data.sourceUrl} rel="noreferrer" target="_blank">Audio source</a>
-          {lookup.data.licenseUrl && lookup.data.licenseName && <> · <a href={lookup.data.licenseUrl} rel="noreferrer" target="_blank">{lookup.data.licenseName}</a></>}
+          {lookup.error ? "Dictionary unavailable; using device voice." : played?.failedRecordings ? "Recordings unavailable; using device voice." : "Using device voice; no recording found."}
+        </span>
+      )}
+      {played?.recording && played.failedRecordings && (
+        <span className="pronunciation-note">Preferred recording unavailable; using another recording.</span>
+      )}
+      {recording?.sourceUrl && (
+        <span className="pronunciation-note">
+          <a href={recording.sourceUrl} rel="noreferrer" target="_blank">Audio source</a>
+          {recording.licenseUrl && recording.licenseName && <> · <a href={recording.licenseUrl} rel="noreferrer" target="_blank">{recording.licenseName}</a></>}
         </span>
       )}
       {lookup?.data.phonetic && lookup.data.phoneticSourceUrl && (
@@ -136,24 +154,29 @@ export function PronunciationControl({ word, autoPlay = false, compact = false }
           {lookup.data.phoneticLicenseUrl && lookup.data.phoneticLicenseName && <> · <a href={lookup.data.phoneticLicenseUrl} rel="noreferrer" target="_blank">{lookup.data.phoneticLicenseName}</a></>}
         </span>
       )}
-      {playbackError && <span className="pronunciation-error" role="status">{playbackError}</span>}
+      {playbackError && <span className="pronunciation-error" role={compact ? undefined : "status"}>{playbackError}</span>}
     </>
   );
 
   if (compact) {
     return (
-      <div className="pronunciation pronunciation-compact" ref={container}>
-        <button aria-controls={detailsOpen ? detailsId : undefined} aria-expanded={detailsOpen} aria-label={`Listen to ${word}`} className="pronunciation-button pronunciation-icon" disabled={!lookup}
-          onClick={() => { play(); setDetailsOpen(true); }} title={`Listen to ${word}`} type="button">
+      <div className="pronunciation pronunciation-compact" ref={container}
+        onMouseEnter={() => setDetailsDismissed(false)}
+        onFocusCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setDetailsDismissed(false);
+        }}>
+        <button aria-describedby={descriptionIds || undefined} aria-label={`Listen to ${word}`} className={`pronunciation-button pronunciation-icon${status ? " has-notice" : ""}`} disabled={!lookup}
+          onClick={play} type="button">
           <SoundOnIcon />
         </button>
-        {detailsOpen && (
-          <div className="pronunciation-popover" id={detailsId}>
-            {lookup?.data.phonetic && <span className="pronunciation-phonetic">{lookup.data.phonetic}</span>}
-            {details}
-            <button className="pronunciation-close" onClick={() => { setDetailsOpen(false); container.current?.querySelector("button")?.focus(); }} type="button">Close</button>
-          </div>
-        )}
+        <button aria-controls={detailsId} aria-expanded={detailsOpen} aria-label={`Pronunciation details for ${word}`} className="pronunciation-info"
+          onClick={() => { setDetailsDismissed(false); setDetailsOpen((open) => !open); }} type="button">i</button>
+        <span className="sr-only" id={`${detailsId}-status`} role="status">{status}</span>
+        <div className={`pronunciation-popover${detailsOpen ? " is-open" : ""}${detailsDismissed ? " is-dismissed" : ""}`} id={detailsId}>
+          {!lookup && <span className="pronunciation-note">Loading pronunciation…</span>}
+          {lookup?.data.phonetic && <span className="pronunciation-phonetic" id={`${detailsId}-phonetic`}>{lookup.data.phonetic}</span>}
+          {details}
+        </div>
       </div>
     );
   }

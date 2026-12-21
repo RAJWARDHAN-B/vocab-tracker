@@ -18,9 +18,11 @@ describe("pronunciation lookup", () => {
     const result = await lookupPronunciation("  Unique Test Word  ");
     expect(result).toMatchObject({
       phonetic: "/second/",
-      audio: "https://example.com/audio.mp3",
-      sourceUrl: "https://example.com/source",
-      licenseName: "CC BY",
+      recordings: [{
+        audio: "https://example.com/audio.mp3",
+        sourceUrl: "https://example.com/source",
+        licenseName: "CC BY",
+      }],
       phoneticSourceUrl: "https://example.com/word",
       phoneticLicenseName: "CC BY-SA",
     });
@@ -33,7 +35,26 @@ describe("pronunciation lookup", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{
       phonetics: [{ text: "/test/", audio: "javascript:alert(1)" }],
     }]))));
-    expect(await lookupPronunciation("missing-recording-test")).toMatchObject({ phonetic: "/test/", audio: undefined });
+    expect(await lookupPronunciation("missing-recording-test")).toMatchObject({ phonetic: "/test/", recordings: [] });
+  });
+
+  it("orders US, UK, Australian, and other recordings without duplicating URLs", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{
+      phonetics: [
+        { audio: "https://example.com/word-other.mp3" },
+        { audio: "https://example.com/word-au.mp3" },
+        { audio: "https://example.com/word-gb.mp3" },
+        { audio: "https://example.com/word--_us_1.mp3" },
+        { audio: "https://example.com/word--_us_1.mp3" },
+      ],
+    }]))));
+    const result = await lookupPronunciation("accent-order-test");
+    expect(result.recordings?.map((recording) => recording.audio)).toEqual([
+      "https://example.com/word--_us_1.mp3",
+      "https://example.com/word-gb.mp3",
+      "https://example.com/word-au.mp3",
+      "https://example.com/word-other.mp3",
+    ]);
   });
 
   it("caches not-found results but retries failed or malformed responses", async () => {
@@ -45,7 +66,7 @@ describe("pronunciation lookup", () => {
     expect(await lookupPronunciation("not-found-test")).toEqual({});
     expect(await lookupPronunciation("not-found-test")).toEqual({});
     await expect(lookupPronunciation("retry-test")).rejects.toThrow("unexpected response");
-    await expect(lookupPronunciation("retry-test")).resolves.toMatchObject({ audio: undefined });
+    await expect(lookupPronunciation("retry-test")).resolves.toMatchObject({ recordings: [] });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

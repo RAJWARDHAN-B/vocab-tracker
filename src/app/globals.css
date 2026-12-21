@@ -256,7 +256,7 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 .word-slideshow-content { min-width: 0; }
 .word-slideshow-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .word-slideshow-title { min-width: 0; flex: 1; }
-.word-slideshow-word { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.word-slideshow-word { position: relative; display: flex; width: fit-content; min-width: min(240px, 100%); max-width: 100%; align-items: center; gap: 8px; margin-top: 8px; }
 .word-slideshow-heading :is(h1, h2) { min-width: 0; margin: 0; font-size: clamp(30px, 3.5vw, 42px); overflow-wrap: anywhere; }
 .pronunciation { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 6px; font-size: 13px; }
 .pronunciation-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -267,11 +267,19 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 .pronunciation-note { font-size: 11px; }
 .pronunciation-note a { text-decoration: underline; }
 .pronunciation-error { color: #ffd2d4; font-size: 12px; }
-.pronunciation-compact { flex: none; margin: 0; }
-.pronunciation-icon { display: inline-grid; width: 40px; height: 40px; min-height: 40px; place-items: center; padding: 0; }
-.pronunciation-popover { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; display: flex; width: min(280px, 100%); flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); box-shadow: var(--shadow); }
-.pronunciation-close { padding: 4px 0; border: 0; background: transparent; color: var(--text); font-size: 12px; text-decoration: underline; }
-.flash-front .pronunciation { align-items: center; margin: -8px 0 0; }
+.pronunciation-compact { flex: none; flex-direction: row; align-items: center; align-self: flex-end; gap: 4px; margin: 0; }
+.pronunciation-icon { position: relative; display: inline-grid; width: 40px; height: 40px; min-height: 40px; place-items: center; padding: 0; }
+.pronunciation-icon.has-notice::after { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); content: ""; }
+.pronunciation-info { display: none; width: 30px; height: 40px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-weight: 900; }
+.pronunciation-popover { position: absolute; z-index: 3; top: 100%; right: 0; display: none; width: min(280px, 100%); flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); box-shadow: var(--shadow); text-align: left; }
+.pronunciation-icon:focus-visible ~ .pronunciation-popover, .pronunciation-popover:focus-within, .pronunciation-popover.is-open { display: flex; }
+@media (hover: hover) {
+  .pronunciation-compact:hover .pronunciation-popover { display: flex; }
+}
+@media (hover: none) {
+  .pronunciation-info { display: inline-grid; place-items: center; }
+}
+.pronunciation-compact .pronunciation-popover.is-dismissed { display: none; }
 .feedback-sheet .pronunciation-note, .feedback-sheet .pronunciation-phonetic { color: #fff; }
 .word-slideshow-edit { display: inline-flex; min-height: 44px; align-items: center; padding: 0 4px 0 10px; color: var(--faint); font-size: 13px; font-weight: 800; opacity: 0.8; }
 .word-slideshow-edit:hover { color: var(--text); opacity: 1; }
@@ -316,7 +324,8 @@ h3 { margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.6p
 .segment-bar .is-current { background: var(--yellow); }
 .flash-card { overflow: hidden; border: 1px solid var(--line); border-radius: 26px; background: var(--panel-wash), linear-gradient(150deg, color-mix(in srgb, var(--tile) 38%, var(--surface)), var(--surface)); color: var(--text); animation: card-in 0.35s ease-out; }
 .flash-front { display: flex; min-height: 240px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px 22px; text-align: center; }
-.review-word { margin: 0; font-size: clamp(42px, 9vw, 68px); letter-spacing: -1.5px; overflow-wrap: anywhere; }
+.review-word-row { position: relative; display: flex; min-width: min(240px, 100%); max-width: 100%; align-items: center; justify-content: center; gap: 8px; }
+.review-word { min-width: 0; margin: 0; font-size: clamp(42px, 9vw, 68px); letter-spacing: -1.5px; overflow-wrap: anywhere; }
 .image-fallback { display: grid; min-height: 110px; flex: 1; place-items: center; border-radius: 16px; background: var(--bg-2); color: var(--faint); }
 .review-actions { display: flex; justify-content: center; margin-top: 16px; }
 
