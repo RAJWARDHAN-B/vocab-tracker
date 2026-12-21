@@ -153,7 +153,7 @@ export function DailyPracticePlayer() {
     <main className={`practice-stage tile-${tileColor(question.tag, question.prompt.text ?? question.id)}${feedback ? " has-feedback" : ""}`}>
       <header className="practice-header">
         <button aria-label="Pause and go home" className="icon-button light" disabled={saving} onClick={() => void leave()} type="button"><CloseIcon /></button>
-        <div className="practice-progress" role="progressbar" aria-label="Daily practice time" aria-valuemin={0} aria-valuemax={300} aria-valuenow={300 - seconds}>
+        <div className="practice-progress is-timer" role="progressbar" aria-label="Daily practice time" aria-valuemin={0} aria-valuemax={300} aria-valuenow={300 - seconds}>
           <span style={{ width: `${(1 - remaining / view.goalMs) * 100}%` }} />
         </div>
         <span className="practice-count">{timer}</span>
