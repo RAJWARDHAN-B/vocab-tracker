@@ -91,7 +91,7 @@ export function WordSlideshow({ words }: Props) {
         onTouchEnd={handleTouchEnd}
         onTouchStart={handleTouchStart}
       >
-        <WordCard word={word} />
+        <WordCard word={word} autoPlayPronunciation />
       </article>
       <div className="word-slideshow-navigation" aria-label="Slideshow navigation">
         <button className="word-slideshow-nav" onClick={() => navigate("previous")} type="button">

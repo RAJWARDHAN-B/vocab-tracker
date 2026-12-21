@@ -9,6 +9,7 @@ import {
   CloseIcon,
 } from "@/components/icons";
 import { useSoundEffects } from "@/components/sound-effects";
+import { PronunciationControl, PronunciationSettingsMenu } from "@/components/pronunciation";
 import { tileColor } from "@/lib/colors";
 import type { PublicQuestion, SubmittedAnswer } from "@/lib/practice-engine";
 import type { PracticeAnswerResult, PracticeView } from "@/lib/practice";
@@ -205,6 +206,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
           <span style={{ width: `${(answeredCount / view.session.plannedCount) * 100}%` }} />
         </div>
         <span className="practice-count">{answeredCount}/{view.session.plannedCount}</span>
+        <PronunciationSettingsMenu />
       </header>
 
       <section className="practice-prompt">
@@ -314,6 +316,7 @@ export function PracticePlayer({ initialView }: { initialView: PracticeView }) {
             <strong>{result.feedback.word}</strong>
             {result.feedback.tag && <em> ({result.feedback.tag})</em>} — {result.feedback.meaning}
           </p>
+          <PronunciationControl key={question.id} word={result.feedback.word} autoPlay />
           {result.feedback.sentence && <p className="feedback-detail">“{result.feedback.sentence}”</p>}
           <button className="button button-light feedback-continue" onClick={advance} ref={continueRef} type="button">
             {nextView?.current ? "Continue" : "See results"} <ArrowRightIcon size={20} />

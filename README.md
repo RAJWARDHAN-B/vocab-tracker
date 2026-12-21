@@ -36,6 +36,19 @@ The speaker toggle controls sound cues for slideshow turns, revealed cards,
 saved words, practice answers, and session completion. Routine navigation
 and answer selection are silent.
 
+Word cards have a Listen button and phonetic spelling when available.
+Pronunciation also plays automatically when a review card or slideshow word
+appears, and after an answer in either practice mode. Use the pronunciation
+settings (gear icon) to disable automatic playback; this is stored in the
+current browser and does not affect the sound-cue toggle or the Listen button.
+Browsers may block autoplay until you interact; use Listen if playback is blocked.
+
+Fern looks up words using the free Dictionary API from your browser, sending the
+word to that service. Results are cached for the current page session. When no
+recording is available or the lookup fails, Fern uses the device's speech voice
+if supported; this may sound different from a recording. Audio and phonetic
+source and license links are shown when supplied by the dictionary.
+
 ## Practice
 
 `/practice` runs short rounds of up to 10 questions built from your saved words:

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { WordCardImage } from "@/components/word-card-image";
+import { PronunciationControl } from "@/components/pronunciation";
 import { REVIEW_TIME_ZONE } from "@/lib/time";
 import type { WordRow } from "@/lib/words";
 
-export function WordCard({ word, review = false }: { word: WordRow; review?: boolean }) {
+export function WordCard({ word, review = false, autoPlayPronunciation = false }: { word: WordRow; review?: boolean; autoPlayPronunciation?: boolean }) {
   const Heading = review ? "h2" : "h1";
   const SectionHeading = review ? "h3" : "h2";
   const nextReviewDate = new Date(word.nextReviewAt).toLocaleDateString("en-IN", {
@@ -23,6 +24,7 @@ export function WordCard({ word, review = false }: { word: WordRow; review?: boo
           <div>
             {word.tag && <span className="word-tag">{word.tag}</span>}
             <Heading>{word.word}</Heading>
+            <PronunciationControl key={word.word} word={word.word} autoPlay={autoPlayPronunciation} />
           </div>
           {!review && <Link className="word-slideshow-edit" href={`/words/${word.id}/edit`}>Edit</Link>}
         </div>

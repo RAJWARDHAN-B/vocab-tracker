@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, CheckIcon, CloseIcon } from "@/components/icons";
 import { useSoundEffects } from "@/components/sound-effects";
+import { PronunciationControl, PronunciationSettingsMenu } from "@/components/pronunciation";
 import { tileColor } from "@/lib/colors";
 import type { DailyPracticeResult, DailyPracticeView } from "@/lib/daily-practice";
 import type { SubmittedAnswer } from "@/lib/practice-engine";
@@ -156,6 +157,7 @@ export function DailyPracticePlayer() {
           <span style={{ width: `${(1 - remaining / view.goalMs) * 100}%` }} />
         </div>
         <span className="practice-count">{timer}</span>
+        <PronunciationSettingsMenu />
       </header>
       <section className="practice-prompt">
         <p className="practice-instruction">{question.prompt.instruction}</p>
@@ -195,6 +197,7 @@ export function DailyPracticePlayer() {
           <div className="feedback-head"><span className="feedback-icon">{feedback.outcome === "correct" ? <CheckIcon size={26} /> : <CloseIcon size={26} />}</span><strong>{feedback.outcome === "correct" ? "Nice one!" : feedback.outcome === "skipped" ? "Skipped" : "Not quite"}</strong></div>
           {feedback.outcome !== "correct" && <p className="feedback-expected">Correct answer: <strong>{feedback.expected}</strong></p>}
           <p className="feedback-detail"><strong>{feedback.feedback.word}</strong> — {feedback.feedback.meaning}</p>
+          <PronunciationControl key={question.id} word={feedback.feedback.word} autoPlay />
           <button className="button button-light feedback-continue" onClick={() => { setFeedback(null); setSelected(null); setTyped(""); }} type="button">Continue <ArrowRightIcon size={20} /></button>
         </div>
       )}

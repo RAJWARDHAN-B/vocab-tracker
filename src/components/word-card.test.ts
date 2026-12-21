@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ReviewDeck } from "@/components/review-deck";
 import { WordCard } from "@/components/word-card";
+import { PronunciationProvider } from "@/components/pronunciation";
 import type { WordRow } from "@/lib/words";
 
 vi.mock("@/components/sound-effects", () => ({
@@ -29,16 +30,17 @@ const word: WordRow = {
 
 describe("shared word card", () => {
   it("shows all word details in the revealed review card", () => {
-    const html = renderToStaticMarkup(createElement(WordCard, { word, review: true }));
+    const html = renderToStaticMarkup(createElement(PronunciationProvider, null, createElement(WordCard, { word, review: true })));
 
     for (const text of [word.word, word.meaning, word.synonyms[0], word.antonyms[0], word.example, word.inASentence, word.imageCaption]) {
       expect(html).toContain(text);
     }
     expect(html).not.toContain("Next review:");
+    expect(html).toContain('aria-label="Listen to lucid"');
   });
 
   it("keeps answers and images hidden before review reveal", () => {
-    const html = renderToStaticMarkup(createElement(ReviewDeck, { words: [word], dueCount: 1 }));
+    const html = renderToStaticMarkup(createElement(PronunciationProvider, null, createElement(ReviewDeck, { words: [word], dueCount: 1 })));
 
     expect(html).toContain("Tap to reveal");
     expect(html).not.toContain(word.meaning);
@@ -46,9 +48,9 @@ describe("shared word card", () => {
   });
 
   it("shows editing and review information when optional content is absent", () => {
-    const html = renderToStaticMarkup(createElement(WordCard, {
+    const html = renderToStaticMarkup(createElement(PronunciationProvider, null, createElement(WordCard, {
       word: { ...word, imageUrl: null, imageCaption: null, synonyms: [], antonyms: [] },
-    }));
+    })));
 
     expect(html).toContain("/words/word-1/edit");
     expect(html).toContain("Next review:");

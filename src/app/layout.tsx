@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import { SoundEffectsProvider } from "@/components/sound-effects";
+import { PronunciationProvider } from "@/components/pronunciation";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -28,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={nunito.variable}>
       <body>
-        <SoundEffectsProvider>{children}</SoundEffectsProvider>
+        <SoundEffectsProvider><PronunciationProvider>{children}</PronunciationProvider></SoundEffectsProvider>
       </body>
     </html>
   );

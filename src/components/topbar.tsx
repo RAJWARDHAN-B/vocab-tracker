@@ -3,6 +3,7 @@ import { FernMark } from "@/components/fern-mark";
 import { BoltIcon, CardsIcon, GridIcon, PlusIcon, TargetIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { SoundToggle } from "@/components/sound-effects";
+import { PronunciationSettingsMenu } from "@/components/pronunciation";
 
 type Section = "words" | "review" | "practice" | "gre" | "add";
 
@@ -49,6 +50,7 @@ export function Topbar({ active, dueCount, reviewedToday }: TopbarProps) {
             <span className="topbar-meta">{reviewedToday} reviewed today</span>
           )}
           <SoundToggle />
+          <PronunciationSettingsMenu />
           <LogoutButton />
         </div>
       </header>
