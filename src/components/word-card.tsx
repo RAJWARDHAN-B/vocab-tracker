@@ -21,10 +21,12 @@ export function WordCard({ word, review = false, autoPlayPronunciation = false }
       )}
       <div className="word-slideshow-content">
         <div className="word-slideshow-heading">
-          <div>
+          <div className="word-slideshow-title">
             {word.tag && <span className="word-tag">{word.tag}</span>}
-            <Heading>{word.word}</Heading>
-            <PronunciationControl key={word.word} word={word.word} autoPlay={autoPlayPronunciation} />
+            <div className="word-slideshow-word">
+              <Heading>{word.word}</Heading>
+              <PronunciationControl key={word.word} word={word.word} autoPlay={autoPlayPronunciation} compact />
+            </div>
           </div>
           {!review && <Link className="word-slideshow-edit" href={`/words/${word.id}/edit`}>Edit</Link>}
         </div>

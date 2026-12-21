@@ -1,5 +1,14 @@
 type IconProps = { size?: number; className?: string };
 
+export function SoundOnIcon() {
+  return (
+    <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 24 24" width="20">
+      <path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+      <path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+    </svg>
+  );
+}
+
 function Svg({ size = 22, className, children }: IconProps & { children: React.ReactNode }) {
   return (
     <svg

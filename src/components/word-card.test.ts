@@ -37,6 +37,8 @@ describe("shared word card", () => {
     }
     expect(html).not.toContain("Next review:");
     expect(html).toContain('aria-label="Listen to lucid"');
+    expect(html).toMatch(/class="word-slideshow-word"><h2>lucid<\/h2><div class="pronunciation pronunciation-compact"/);
+    expect(html).toContain('aria-expanded="false"');
   });
 
   it("keeps answers and images hidden before review reveal", () => {

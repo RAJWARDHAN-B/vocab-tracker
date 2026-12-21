@@ -36,7 +36,8 @@ The speaker toggle controls sound cues for slideshow turns, revealed cards,
 saved words, practice answers, and session completion. Routine navigation
 and answer selection are silent.
 
-Word cards have a Listen button and phonetic spelling when available.
+Word cards have a speaker button; select it for audio, phonetic spelling and
+source details when available.
 Pronunciation also plays automatically when a review card or slideshow word
 appears, and after an answer in either practice mode. Use the pronunciation
 settings (gear icon) to disable automatic playback; this is stored in the

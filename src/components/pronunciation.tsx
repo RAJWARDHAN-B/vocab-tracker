@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { lookupPronunciation, type Pronunciation } from "@/lib/pronunciation";
 import { playPronunciation, stopPronunciation } from "@/lib/pronunciation-playback";
+import { SoundOnIcon } from "@/components/icons";
 
 const STORAGE_KEY = "fern-pronunciation-autoplay";
 
@@ -56,11 +57,14 @@ export function PronunciationSettingsMenu() {
 
 type Lookup = { data: Pronunciation; error: boolean };
 
-export function PronunciationControl({ word, autoPlay = false }: { word: string; autoPlay?: boolean }) {
+export function PronunciationControl({ word, autoPlay = false, compact = false }: { word: string; autoPlay?: boolean; compact?: boolean }) {
   const { autoplay, ready } = usePronunciationSettings();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [playbackError, setPlaybackError] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const owner = useRef(Symbol("pronunciation"));
+  const container = useRef<HTMLDivElement>(null);
+  const detailsId = useId();
 
   useEffect(() => {
     let active = true;
@@ -73,11 +77,16 @@ export function PronunciationControl({ word, autoPlay = false }: { word: string;
     return () => { active = false; };
   }, [word]);
 
+  const reportPlaybackError = useCallback((message: string) => {
+    setPlaybackError(message);
+    if (compact) setDetailsOpen(true);
+  }, [compact]);
+
   const play = useCallback(() => {
     if (!lookup) return;
     setPlaybackError("");
-    playPronunciation(owner.current, word, lookup.data.audio, setPlaybackError);
-  }, [lookup, word]);
+    playPronunciation(owner.current, word, lookup.data.audio, reportPlaybackError);
+  }, [lookup, word, reportPlaybackError]);
 
   useEffect(() => {
     if (!autoPlay || !ready || !autoplay || !lookup) return;
@@ -91,14 +100,27 @@ export function PronunciationControl({ word, autoPlay = false }: { word: string;
     return () => stopPronunciation(currentOwner);
   }, []);
 
-  return (
-    <div className="pronunciation">
-      <div className="pronunciation-row">
-        <button aria-label={`Listen to ${word}`} className="pronunciation-button" disabled={!lookup} onClick={play} type="button">
-          <span aria-hidden="true">🔊</span> Listen
-        </button>
-        {lookup?.data.phonetic && <span className="pronunciation-phonetic">{lookup.data.phonetic}</span>}
-      </div>
+  useEffect(() => {
+    if (!detailsOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) setDetailsOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDetailsOpen(false);
+        container.current?.querySelector("button")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [detailsOpen]);
+
+  const details = (
+    <>
       {lookup && !lookup.data.audio && (
         <span className="pronunciation-note">{lookup.error ? "Dictionary unavailable; using device voice." : "Using device voice; no recording found."}</span>
       )}
@@ -115,6 +137,36 @@ export function PronunciationControl({ word, autoPlay = false }: { word: string;
         </span>
       )}
       {playbackError && <span className="pronunciation-error" role="status">{playbackError}</span>}
+    </>
+  );
+
+  if (compact) {
+    return (
+      <div className="pronunciation pronunciation-compact" ref={container}>
+        <button aria-controls={detailsOpen ? detailsId : undefined} aria-expanded={detailsOpen} aria-label={`Listen to ${word}`} className="pronunciation-button pronunciation-icon" disabled={!lookup}
+          onClick={() => { play(); setDetailsOpen(true); }} title={`Listen to ${word}`} type="button">
+          <SoundOnIcon />
+        </button>
+        {detailsOpen && (
+          <div className="pronunciation-popover" id={detailsId}>
+            {lookup?.data.phonetic && <span className="pronunciation-phonetic">{lookup.data.phonetic}</span>}
+            {details}
+            <button className="pronunciation-close" onClick={() => { setDetailsOpen(false); container.current?.querySelector("button")?.focus(); }} type="button">Close</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pronunciation">
+      <div className="pronunciation-row">
+        <button aria-label={`Listen to ${word}`} className="pronunciation-button" disabled={!lookup} onClick={play} type="button">
+          <span aria-hidden="true">🔊</span> Listen
+        </button>
+        {lookup?.data.phonetic && <span className="pronunciation-phonetic">{lookup.data.phonetic}</span>}
+      </div>
+      {details}
     </div>
   );
 }
