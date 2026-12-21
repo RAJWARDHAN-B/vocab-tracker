@@ -44,4 +44,15 @@ describe("shared word card", () => {
     expect(html).not.toContain(word.meaning);
     expect(html).not.toContain(word.imageUrl);
   });
+
+  it("shows editing and review information when optional content is absent", () => {
+    const html = renderToStaticMarkup(createElement(WordCard, {
+      word: { ...word, imageUrl: null, imageCaption: null, synonyms: [], antonyms: [] },
+    }));
+
+    expect(html).toContain("/words/word-1/edit");
+    expect(html).toContain("Next review:");
+    expect(html.match(/None saved\./g)).toHaveLength(2);
+    expect(html).not.toContain("<figure");
+  });
 });

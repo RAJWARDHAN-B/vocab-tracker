@@ -10,7 +10,14 @@ export function WordCardImage({ src, caption, word }: { src: string; caption: st
       {failed ? (
         <div className="image-fallback">Image unavailable</div>
       ) : (
-        <img src={src} alt={caption || `Image for ${word}`} onError={() => setFailed(true)} />
+        <img
+          src={src}
+          alt={caption || `Image for ${word}`}
+          onError={() => setFailed(true)}
+          ref={(image) => {
+            if (image?.complete && image.naturalWidth === 0) setFailed(true);
+          }}
+        />
       )}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>

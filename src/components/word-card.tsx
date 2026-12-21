@@ -16,7 +16,7 @@ export function WordCard({ word, review = false }: { word: WordRow; review?: boo
   return (
     <div className={`word-slideshow-layout${word.imageUrl ? " has-image" : ""}`}>
       {word.imageUrl && (
-        <WordCardImage key={word.id} src={word.imageUrl} caption={word.imageCaption} word={word.word} />
+        <WordCardImage key={`${word.id}:${word.imageUrl}`} src={word.imageUrl} caption={word.imageCaption} word={word.word} />
       )}
       <div className="word-slideshow-content">
         <div className="word-slideshow-heading">

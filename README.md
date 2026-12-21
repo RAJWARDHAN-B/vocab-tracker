@@ -29,7 +29,8 @@ The dashboard shows the total number of due words. Review rounds contain up to
 10 cards; start another round to review the remainder. If a card has already
 been reviewed in another tab, reload the deck instead of submitting it again.
 After revealing a card, **Got it** saves the review and schedules its next
-appearance.
+appearance. Revealed reviews use the same compact word layout as the slideshow
+and word details.
 
 The speaker toggle controls sound cues for slideshow turns, revealed cards,
 saved words, practice answers, and session completion. Routine navigation
