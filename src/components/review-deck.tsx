@@ -4,23 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckIcon } from "@/components/icons";
 import { useSoundEffects } from "@/components/sound-effects";
+import { WordCard } from "@/components/word-card";
 import { tileColor } from "@/lib/colors";
+import type { WordRow } from "@/lib/words";
 
-type ReviewWord = {
-  id: string;
-  word: string;
-  tag: string | null;
-  meaning: string;
-  synonyms: string[];
-  antonyms: string[];
-  example: string;
-  inASentence: string;
-  imageUrl: string | null;
-  imageCaption: string | null;
-  nextReviewAt: string;
-};
-
-export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount: number }) {
+export function ReviewDeck({ words, dueCount }: { words: WordRow[]; dueCount: number }) {
   const { prepareSound, playSound } = useSoundEffects();
   const [remainingWords, setRemainingWords] = useState(words);
   const [revealed, setRevealed] = useState(false);
@@ -84,34 +72,24 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
           <span className={index < done ? "is-done" : index === done ? "is-current" : ""} key={word.id} />
         ))}
       </div>
-      <article className={`flash-card tile-${color}${revealed ? " is-revealed" : ""}`}>
-        <div className="flash-front">
-          {current.tag && <span className="word-tag">{current.tag}</span>}
-          <h2 className="review-word">{current.word}</h2>
-          {!revealed && (
+      {revealed ? (
+        <article className="card word-detail word-slideshow-card" key={current.id}>
+          <WordCard word={current} review />
+        </article>
+      ) : (
+        <article className={`flash-card tile-${color}`}>
+          <div className="flash-front">
+            {current.tag && <span className="word-tag">{current.tag}</span>}
+            <h2 className="review-word">{current.word}</h2>
             <button className="button button-light" onClick={() => {
               playSound("reveal");
               setRevealed(true);
             }}>
               Tap to reveal
             </button>
-          )}
-        </div>
-        {revealed && (
-          <div className="answer-sheet">
-            <section><h3>Meaning</h3><p className="answer-meaning">{current.meaning}</p></section>
-            <div className="two-columns">
-              <section><h3>Example</h3><p>{current.example}</p></section>
-              <section><h3>In a sentence</h3><p>{current.inASentence}</p></section>
-            </div>
-            <div className="two-columns">
-              <section><h3>Synonyms</h3><p>{current.synonyms.length ? current.synonyms.join(", ") : "—"}</p></section>
-              <section><h3>Antonyms</h3><p>{current.antonyms.length ? current.antonyms.join(", ") : "—"}</p></section>
-            </div>
-            {current.imageUrl && <ReviewImage key={current.id} src={current.imageUrl} caption={current.imageCaption} />}
           </div>
-        )}
-      </article>
+        </article>
+      )}
       {error && <p className="error-message" role="alert">{error}</p>}
       {stale && <a className="button button-secondary" href="/review">Reload reviews</a>}
       {revealed && (
@@ -122,19 +100,5 @@ export function ReviewDeck({ words, dueCount }: { words: ReviewWord[]; dueCount:
         </div>
       )}
     </div>
-  );
-}
-
-function ReviewImage({ src, caption }: { src: string; caption: string | null }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <figure className={`word-image${caption ? " has-caption" : ""}`}>
-      {failed ? (
-        <div className="image-fallback">Image unavailable</div>
-      ) : (
-        <img src={src} alt={caption || "Vocabulary illustration"} onError={() => setFailed(true)} />
-      )}
-      {caption && <figcaption>{caption}</figcaption>}
-    </figure>
   );
 }

@@ -1,0 +1,47 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { ReviewDeck } from "@/components/review-deck";
+import { WordCard } from "@/components/word-card";
+import type { WordRow } from "@/lib/words";
+
+vi.mock("@/components/sound-effects", () => ({
+  useSoundEffects: () => ({ prepareSound: vi.fn(), playSound: vi.fn() }),
+}));
+
+const word: WordRow = {
+  id: "word-1",
+  word: "lucid",
+  normalizedWord: "lucid",
+  tag: "adjective",
+  meaning: "Easy to understand.",
+  synonyms: ["clear"],
+  antonyms: ["opaque"],
+  example: "A lucid explanation.",
+  inASentence: "Her instructions were lucid.",
+  imageUrl: "https://example.com/image.png",
+  imageCaption: "A clear sky",
+  nextReviewAt: "2026-01-01T00:00:00.000Z",
+  reviewIntervalDays: 3,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+describe("shared word card", () => {
+  it("shows all word details in the revealed review card", () => {
+    const html = renderToStaticMarkup(createElement(WordCard, { word, review: true }));
+
+    for (const text of [word.word, word.meaning, word.synonyms[0], word.antonyms[0], word.example, word.inASentence, word.imageCaption]) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain("Next review:");
+  });
+
+  it("keeps answers and images hidden before review reveal", () => {
+    const html = renderToStaticMarkup(createElement(ReviewDeck, { words: [word], dueCount: 1 }));
+
+    expect(html).toContain("Tap to reveal");
+    expect(html).not.toContain(word.meaning);
+    expect(html).not.toContain(word.imageUrl);
+  });
+});
