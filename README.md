@@ -14,7 +14,8 @@ A private vocabulary garden for collecting words and revising them every day.
    `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in `.env.local`
    and your deployment environment. Keep the service role key server-side.
    Anyone with an uploaded image's URL can view it.
-5. Run `npm run db:generate` if the schema has changed, then `npm run db:migrate`.
+5. Run `npm run db:generate` if the schema has changed, then run migrations
+   using the instructions in [Database migration](#database-migration).
 6. Run `npm run dev` and open <http://localhost:3000>.
 
 The default database is a local SQLite-compatible libSQL file at
@@ -155,8 +156,17 @@ node --env-file=.env.local --import tsx src/db/migrate.ts
 ```
 
 Use `--env-file=.env` instead if that is where your configuration lives. Exported
-environment values take precedence. Check the target and back up your database
-first; no remote database migration is performed automatically.
+environment values take precedence. To use the database settings from `.env`
+instead of inherited `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` values, run:
+
+```sh
+env -u TURSO_DATABASE_URL -u TURSO_AUTH_TOKEN \
+  node --env-file=.env --import tsx src/db/migrate.ts
+```
+
+Confirm the file contains the intended database URL and token before running:
+without a URL, the script defaults to the local database. Back up the target
+database first; no remote database migration is performed automatically.
 
 ## Assistant agent API
 
